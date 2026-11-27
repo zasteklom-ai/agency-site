@@ -25,7 +25,7 @@ export const REVIEW_LINKS = {
 
 // Номер счётчика Яндекс.Метрики (метрика.yandex.ru → Счётчики).
 // Пока 0 — счётчик отключён. Впишите номер, и аналитика включится на всём сайте.
-export const YANDEX_METRIKA_ID = 0;
+export const YANDEX_METRIKA_ID = 89563735;
 
 // Основной домен сайта (для sitemap и canonical)
 export const SITE_URL = "https://goroda-mira.ru";
