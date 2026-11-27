@@ -39,11 +39,8 @@ export function Footer() {
             <Link to="/catalog" className="hover:text-[#45c1af]">
               Каталог коттеджей
             </Link>
-            <Link to="/events" className="hover:text-[#45c1af]">
-              Мероприятия и банкеты
-            </Link>
             <Link to="/partners" className="hover:text-[#45c1af]">
-              Партнёры
+              Площадки для мероприятий и банкетов
             </Link>
             <Link to="/reviews" className="hover:text-[#45c1af]">
               Отзывы

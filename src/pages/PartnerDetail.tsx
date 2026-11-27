@@ -124,7 +124,7 @@ export default function PartnerDetail() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   usePageMeta(
-    partner?.metaTitle ?? "Партнёры — Города Мира",
+    partner?.metaTitle ?? "Площадки для мероприятий и банкетов | Города Мира",
     partner?.metaDescription ?? ""
   );
 

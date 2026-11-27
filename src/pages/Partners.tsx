@@ -5,7 +5,7 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 
 export default function Partners() {
   usePageMeta(
-    "Партнёры — проверенные загородные площадки | Города Мира",
+    "Площадки для мероприятий и банкетов | Города Мира",
     "Партнёрские банкетные комплексы и базы отдыха: банкетные залы, проживание, кейтеринг и шоу-программа под ключ. Площадки проверены нашей командой.",
   );
 
@@ -16,7 +16,7 @@ export default function Partners() {
       <div className="bg-[#141414] py-20">
         <div className="container-site">
           <p className="text-xs uppercase tracking-[0.3em] text-[#45c1af]">
-            Партнёры агентства
+            Проверенные площадки
           </p>
           <h1 className="font-display mt-3 max-w-3xl text-3xl font-bold text-white sm:text-5xl">
             Проверенные <span className="text-[#45c1af]">площадки</span> для ваших
