@@ -276,16 +276,9 @@ export default function PartnerDetail() {
                 </p>
               </div>
             )}
-            {content.territoryPhotos.map(photo => (
-              <div key={photo.src} className="mt-4 overflow-hidden">
-                <img
-                  src={photo.src}
-                  alt={photo.alt}
-                  loading="lazy"
-                  className="w-full object-cover"
-                />
-              </div>
-            ))}
+            {content.territoryPhotos.length > 0 && (
+              <Gallery photos={content.territoryPhotos} />
+            )}
           </div>
         </div>
       </section>
@@ -505,43 +498,60 @@ export default function PartnerDetail() {
       )}
 
       {/* Проживание */}
-      {content.accommodation && (
+      {content.accommodation.length > 0 && (
         <section className="section-dark py-20">
-          <div className="container-site grid items-start gap-12 lg:grid-cols-2">
-            <div>
+          <div className="container-site">
+            <div className="max-w-2xl">
               <p className="text-xs uppercase tracking-[0.3em] text-[#45c1af]">
                 Проживание
               </p>
               <h2 className="font-display mt-3 text-3xl font-bold text-white sm:text-4xl">
-                {content.accommodation.title}
+                Проживание и отдых
               </h2>
-              <p className="mt-4 text-sm font-medium leading-relaxed text-white/80">
-                {content.accommodation.lead}
-              </p>
-              {content.accommodation.description.map(text => (
-                <p
-                  key={text.slice(0, 32)}
-                  className="mt-4 text-sm leading-relaxed text-white/60"
-                >
-                  {text}
-                </p>
-              ))}
-              <ul className="mt-6 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
-                {content.accommodation.features.map(f => (
-                  <li
-                    key={f}
-                    className="flex items-start gap-2.5 text-sm text-white/75"
-                  >
-                    <Check
-                      size={16}
-                      className="mt-0.5 shrink-0 text-[#45c1af]"
-                    />
-                    {f}
-                  </li>
-                ))}
-              </ul>
             </div>
-            <Gallery photos={content.accommodation.photos} />
+
+            <div className="mt-14 space-y-16">
+              {content.accommodation.map((acc, i) => (
+                <article
+                  key={acc.title}
+                  className="grid items-start gap-10 lg:grid-cols-2"
+                >
+                  <div className={i % 2 === 1 ? "lg:order-2" : ""}>
+                    <Gallery photos={acc.photos} />
+                  </div>
+                  <div className={i % 2 === 1 ? "lg:order-1" : ""}>
+                    <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
+                      {acc.title}
+                    </h3>
+                    <p className="mt-4 text-sm font-medium leading-relaxed text-white/80">
+                      {acc.lead}
+                    </p>
+                    {acc.description.map(text => (
+                      <p
+                        key={text.slice(0, 32)}
+                        className="mt-4 text-sm leading-relaxed text-white/60"
+                      >
+                        {text}
+                      </p>
+                    ))}
+                    <ul className="mt-6 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
+                      {acc.features.map(f => (
+                        <li
+                          key={f}
+                          className="flex items-start gap-2.5 text-sm text-white/75"
+                        >
+                          <Check
+                            size={16}
+                            className="mt-0.5 shrink-0 text-[#45c1af]"
+                          />
+                          {f}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
       )}

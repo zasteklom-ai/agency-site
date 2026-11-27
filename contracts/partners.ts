@@ -83,7 +83,7 @@ export const partnerContentSchema = z.object({
   hallsTitle: z.string().trim().max(191).default("Банкетные залы"),
   hallsIntro: z.string().trim().max(2000).default(""),
   halls: z.array(partnerHallSchema).default([]),
-  accommodation: partnerAccommodationSchema.nullable().default(null),
+  accommodation: z.array(partnerAccommodationSchema).default([]),
   eventsTitle: z.string().trim().max(191).default("Форматы мероприятий"),
   eventsIntro: z.string().trim().max(2000).default(""),
   events: z.array(partnerEventSchema).default([]),

@@ -194,7 +194,7 @@ export const uOzera: PartnerFlat = {
       ],
     },
   ],
-  accommodation: {
+  accommodation: [ {
     title: "Нижний коттедж",
     lead: "Просторный коттедж на берегу озера для компаний до 30 человек",
     description: [
@@ -223,6 +223,7 @@ export const uOzera: PartnerFlat = {
       { src: `${PHOTO_BASE}/cottage/terrace-alt.webp`, alt: "Нижний коттедж — терраса" },
     ],
   },
+  ],
   eventsTitle: "Форматы мероприятий",
   eventsIntro:
     "Площадка специализируется на праздниках под ключ — от концепции до последнего танца.",

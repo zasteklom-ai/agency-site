@@ -145,7 +145,7 @@ export const marinoHall: PartnerFlat = {
       ],
     },
   ],
-  accommodation: {
+  accommodation: [ {
     title: "Проживание и банные комплексы",
     lead: "Коттедж на каждой площадке и два банных комплекса с бассейнами — праздник не обязан заканчиваться",
     description: [
@@ -175,6 +175,7 @@ export const marinoHall: PartnerFlat = {
       { src: `${PHOTO_BASE}/accommodation/banya-exterior.webp`, alt: "Банный комплекс «Петергоф Лофт»" },
     ],
   },
+  ],
   eventsTitle: "Форматы мероприятий",
   eventsIntro:
     "Холдинг специализируется на свадьбах и семейных торжествах под ключ — от выездной регистрации до утреннего завтрака в коттедже.",

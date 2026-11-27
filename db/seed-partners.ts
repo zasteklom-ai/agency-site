@@ -6,9 +6,10 @@ import { getDb } from "../api/queries/connection";
 import { partners } from "./schema";
 import { uOzera } from "../src/data/partners/u-ozera";
 import { marinoHall } from "../src/data/partners/marino-hall";
+import { dranishniki } from "../src/data/partners/dranishniki";
 import { splitPartnerInput, partnerInputSchema } from "@contracts/partners";
 
-const SEEDS = [uOzera, marinoHall];
+const SEEDS = [uOzera, marinoHall, dranishniki];
 
 async function main() {
   const db = getDb();
