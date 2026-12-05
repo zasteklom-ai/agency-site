@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PHOTOS_PER_OFFER, parseFeedXml } from "./xml-feed";
+import {
+  MAX_PHOTOS_PER_OFFER,
+  parseFeedXml,
+  parseHostRewrite,
+  rewritePhotoUrl,
+} from "./xml-feed";
 
 // Парсер realty-feed Яндекс.Недвижимости. Лочим: namespace-агностичность
 // (yandex:beds), выбор посуточной цены, сборку адреса из частей location,
@@ -180,5 +185,27 @@ describe("parseFeedXml", () => {
     const { offers } = parseFeedXml(xml);
     expect(offers[0].photos).toHaveLength(MAX_PHOTOS_PER_OFFER);
     expect(offers[0].photos[0]).toBe("https://img.example.ru/0.jpg");
+  });
+});
+
+describe("rewritePhotoUrl", () => {
+  const rules = parseHostRewrite(
+    "goroda-mira.ru=gorodamira.03v.ru, www.goroda-mira.ru = gorodamira.03v.ru ,битая-строка",
+  );
+
+  it("переписывает хост сайта на хост CRM, сохраняя путь и query", () => {
+    expect(
+      rewritePhotoUrl("https://goroda-mira.ru/files/image_1.jpeg?t=1731427236", rules),
+    ).toBe("https://gorodamira.03v.ru/files/image_1.jpeg?t=1731427236");
+    expect(rewritePhotoUrl("https://WWW.goroda-mira.ru/files/a.jpg", rules)).toBe(
+      "https://gorodamira.03v.ru/files/a.jpg",
+    );
+  });
+
+  it("чужие хосты и битые URL не трогает", () => {
+    expect(rewritePhotoUrl("https://gorodamira.03v.ru/files/a.jpg", rules)).toBe(
+      "https://gorodamira.03v.ru/files/a.jpg",
+    );
+    expect(rewritePhotoUrl("not a url", rules)).toBe("not a url");
   });
 });

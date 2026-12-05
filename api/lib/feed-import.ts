@@ -6,6 +6,9 @@ import { log } from "./logger";
 import {
   parseFeedXml,
   amenityFlags,
+  parseHostRewrite,
+  rewritePhotoUrl,
+  DEFAULT_PHOTO_HOST_REWRITE,
   type FeedError,
   type FeedOffer,
 } from "./xml-feed";
@@ -23,6 +26,12 @@ import {
 const PHOTO_TIMEOUT_MS = 15_000;
 const PHOTO_MAX_BYTES = 12 * 1024 * 1024;
 const PHOTO_CONCURRENCY = 4;
+
+// Хосты, с которых фото на самом деле не отдаются (см. xml-feed.ts). Правила
+// переписывания — из env, по умолчанию домен сайта → хост CRM.
+const PHOTO_HOST_REWRITE = parseHostRewrite(
+  process.env.FEED_PHOTO_HOST_REWRITE ?? DEFAULT_PHOTO_HOST_REWRITE,
+);
 
 const FEED_TIMEOUT_MS = 30_000;
 export const FEED_MAX_BYTES = 18 * 1024 * 1024;
@@ -196,6 +205,9 @@ async function fetchPhoto(
   url: string,
   allowPrivateHosts: boolean,
 ): Promise<DownloadedPhoto> {
+  // Скачиваем с переписанным хостом (домен сайта → CRM), но source_url
+  // у вызывающего остаётся исходным URL фида — merge-ключ не меняется.
+  url = rewritePhotoUrl(url, PHOTO_HOST_REWRITE);
   let parsed: URL;
   try {
     parsed = new URL(url);

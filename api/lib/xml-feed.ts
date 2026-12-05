@@ -40,6 +40,34 @@ export const MAX_OFFERS_PER_FEED = 1000;
 // CRM бывает 40+ фото, и галерея должна забирать их все.
 export const MAX_PHOTOS_PER_OFFER = 100;
 
+// Часть CRM-фидов отдаёт фото с доменом сайта агентства (goroda-mira.ru/files/…),
+// хотя сами файлы лежат на хосте CRM — на сайте их нет и быть не может (404).
+// Правила «from=to,…» переписывают хост перед скачиванием; source_url
+// (merge-ключ импорта) остаётся исходным URL из фида.
+export const DEFAULT_PHOTO_HOST_REWRITE =
+  "goroda-mira.ru=gorodamira.03v.ru,www.goroda-mira.ru=gorodamira.03v.ru";
+
+export function parseHostRewrite(spec: string): Record<string, string> {
+  const rules: Record<string, string> = {};
+  for (const pair of spec.split(",")) {
+    const [from, to] = pair.split("=").map((s) => s.trim().toLowerCase());
+    if (from && to) rules[from] = to;
+  }
+  return rules;
+}
+
+export function rewritePhotoUrl(url: string, rules: Record<string, string>): string {
+  try {
+    const u = new URL(url);
+    const to = rules[u.hostname.toLowerCase()];
+    if (!to) return url;
+    u.hostname = to;
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
 type XmlRecord = Record<string, unknown>;
 
 const parser = new XMLParser({
