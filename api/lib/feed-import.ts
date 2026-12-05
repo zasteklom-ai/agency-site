@@ -23,8 +23,11 @@ import {
 // как только по объекту есть хотя бы одно рабочее фото фида, легаси-ряды
 // удаляем, чтобы галерея была полным набором фида без дублей.
 
-const PHOTO_TIMEOUT_MS = 15_000;
-const PHOTO_MAX_BYTES = 12 * 1024 * 1024;
+const PHOTO_TIMEOUT_MS = 30_000;
+// Потолок на одно фото. У CRM встречаются HDR-кадры по 15–17 МБ, поэтому
+// 32 МБ; больше — уже похоже на мусор в фиде. (Платформенный storage держит
+// до 100 МБ; варианты thumb/web/orig — отдельная задача из скилла media-pipeline.)
+const PHOTO_MAX_BYTES = 32 * 1024 * 1024;
 const PHOTO_CONCURRENCY = 4;
 
 // Хосты, с которых фото на самом деле не отдаются (см. xml-feed.ts). Правила
@@ -227,15 +230,22 @@ async function fetchPhoto(
   try {
     res = await fetch(url, { signal: controller.signal });
   } catch (e) {
-    throw new Error(e instanceof Error && e.name === "AbortError" ? "таймаут 15 с" : "нет соединения");
+    throw new Error(e instanceof Error && e.name === "AbortError" ? "таймаут 30 с" : "нет соединения");
   } finally {
     clearTimeout(timer);
   }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
+  // Ранний отсев по заголовку — не тянем в память заведомо большие файлы.
+  const declared = Number(res.headers.get("content-length") ?? 0);
+  if (declared > PHOTO_MAX_BYTES) {
+    throw new Error(`фото больше ${PHOTO_MAX_BYTES / 1024 / 1024} МБ`);
+  }
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (bytes.byteLength === 0) throw new Error("пустой файл");
-  if (bytes.byteLength > PHOTO_MAX_BYTES) throw new Error("фото больше 12 МБ");
+  if (bytes.byteLength > PHOTO_MAX_BYTES) {
+    throw new Error(`фото больше ${PHOTO_MAX_BYTES / 1024 / 1024} МБ`);
+  }
 
   const contentType = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
   const pathExt = parsed.pathname.match(/\.[a-z0-9]+$/i)?.[0].toLowerCase() ?? "";
