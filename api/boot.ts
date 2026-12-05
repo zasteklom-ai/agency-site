@@ -12,6 +12,7 @@ import { handleClientLog } from "./lib/clientlog";
 import { REQUEST_ID_HEADER, runWithRequestId } from "./lib/requestcontext";
 import { icalRoutes } from "./routes/ical";
 import { seoRoutes } from "./routes/seo";
+import { filesRoutes } from "./routes/files";
 
 const app = new Hono<{ Bindings: HttpBindings }>();
 
@@ -83,6 +84,8 @@ app.post(
 app.route("/api/ical", icalRoutes);
 // Динамические sitemap.xml / robots.txt и генератор OG-картинок.
 app.route("/", seoRoutes);
+// Раздача фото из локального хранилища (self-hosted замена presigned URL).
+app.route("/api", filesRoutes);
 
 app.all("/api/*", (c) => c.json({ error: "Not Found" }, 404));
 

@@ -17,7 +17,7 @@ import {
 } from "./queries/bookings";
 import { getDb } from "./queries/connection";
 import { leads, cottages, cottagePhotos } from "@db/schema";
-import { storage } from "./lib/storage";
+import { fileStorage } from "./lib/file-storage";
 import { clientIp, rateLimit } from "./lib/ratelimit";
 import { sendTelegramLead } from "./lib/telegram";
 import { resolveSiteUrl } from "./lib/env";
@@ -608,7 +608,7 @@ export const appRouter = createRouter({
         const bytes = Uint8Array.from(
           Buffer.from(input.contentBase64, "base64"),
         );
-        const saved = await storage.uploadFile({
+        const saved = await fileStorage.uploadFile({
           fileContent: bytes,
           fileName: `cottages/${input.cottageId}/${input.name}`,
           contentType: input.contentType,
@@ -623,7 +623,7 @@ export const appRouter = createRouter({
           url: `storage://${saved.key}`,
           sortOrder: Number(maxRow?.m ?? -1) + 1,
         });
-        const url = (await storage.getPresignedUrl({ key: saved.key })).url;
+        const url = (await fileStorage.getPresignedUrl({ key: saved.key })).url;
         return { ok: true, url };
       }),
 

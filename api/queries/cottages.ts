@@ -1,11 +1,12 @@
 import { and, asc, desc, eq, gte, lte, sql, type SQL } from "drizzle-orm";
 import { getDb } from "./connection";
 import { cottages } from "@db/schema";
-import { storage } from "../lib/storage";
+import { fileStorage } from "../lib/file-storage";
 
 type Photos = { id: number; url: string; sortOrder: number }[];
 
-// presigned URL живёт ~10 минут, поэтому ключи storage:// резолвим при каждом запросе
+// Ключи storage:// резолвим при каждом запросе: у платформенного хранилища
+// presigned URL живёт ~10 минут, локальный бэкенд отдаёт постоянный /api/files/…
 async function resolvePhotoUrls<T extends { photos: Photos }>(rows: T[]): Promise<T[]> {
   const keys = new Set<string>();
   for (const r of rows)
@@ -13,7 +14,7 @@ async function resolvePhotoUrls<T extends { photos: Photos }>(rows: T[]): Promis
       if (p.url.startsWith("storage://")) keys.add(p.url.slice(10));
   if (keys.size === 0) return rows;
 
-  const { urls } = await storage.getPresignedUrls({ keys: [...keys] });
+  const { urls } = await fileStorage.getPresignedUrls({ keys: [...keys] });
   const map = new Map<string, string>();
   for (const u of urls) map.set(u.key, u.url);
 

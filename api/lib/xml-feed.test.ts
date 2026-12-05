@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseFeedXml } from "./xml-feed";
+import { MAX_PHOTOS_PER_OFFER, parseFeedXml } from "./xml-feed";
 
 // Парсер realty-feed Яндекс.Недвижимости. Лочим: namespace-агностичность
 // (yandex:beds), выбор посуточной цены, сборку адреса из частей location,
@@ -163,5 +163,22 @@ describe("parseFeedXml", () => {
     const { offers } = parseFeedXml(xml);
     expect(offers[0].price).toBe(35000);
     expect(offers[0].title).toBe("Дом в Ленинградская область");
+  });
+
+  it("фото: дедуп по URL, лимит MAX_PHOTOS_PER_OFFER", () => {
+    const images = Array.from(
+      { length: MAX_PHOTOS_PER_OFFER + 20 },
+      (_, i) => `<image>https://img.example.ru/${i}.jpg</image>`,
+    ).join("\n");
+    const xml = `<realty-feed>
+      <offer internal-id="1">
+        <title>Дом</title>
+        ${images}
+        <image>https://img.example.ru/0.jpg</image>
+      </offer>
+    </realty-feed>`;
+    const { offers } = parseFeedXml(xml);
+    expect(offers[0].photos).toHaveLength(MAX_PHOTOS_PER_OFFER);
+    expect(offers[0].photos[0]).toBe("https://img.example.ru/0.jpg");
   });
 });

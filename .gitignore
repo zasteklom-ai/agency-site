@@ -38,3 +38,6 @@ build/
 # Test coverage
 coverage/
 .nyc_output/
+
+# Local photo storage (self-hosted, api/lib/local-storage.ts)
+uploads/

@@ -1,7 +1,7 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "../queries/connection";
 import { cottages, cottagePhotos } from "@db/schema";
-import { storage } from "./storage";
+import { fileStorage } from "./file-storage";
 import { log } from "./logger";
 import {
   parseFeedXml,
@@ -14,7 +14,11 @@ import {
 // фида): существующие обновляются полностью, новые создаются active.
 // Фото: source_url в cottage_photos — merge-ключ. Совпавшие оставляем,
 // исчезнувшие из фида удаляем, новые скачиваем и кладём в storage.
-// Фото, загруженные вручную (source_url IS NULL), импорт не трогает.
+// Фото, загруженные вручную через админку (source_url IS NULL, url
+// storage://…), импорт не трогает. Легаси-фото сидов (source_url IS NULL,
+// url /photos/…) — те же объекты из той же CRM, но обрезанные до 6 штук:
+// как только по объекту есть хотя бы одно рабочее фото фида, легаси-ряды
+// удаляем, чтобы галерея была полным набором фида без дублей.
 
 const PHOTO_TIMEOUT_MS = 15_000;
 const PHOTO_MAX_BYTES = 12 * 1024 * 1024;
@@ -251,9 +255,9 @@ interface ImportOptions {
   onlyExternalIds?: string[];
   /** Только для тестов: разрешить фото с localhost/приватных адресов. */
   allowPrivatePhotoHosts?: boolean;
-  /** Тестовый шов загрузки в storage. По умолчанию — платформенный
-   * storage-синглтон; e2e-прогон подменяет, чтобы не зависеть от
-   * выдачи KIMI_* в окружении. */
+  /** Тестовый шов загрузки в storage. По умолчанию — fileStorage (платформа
+   * или локальный диск); e2e-прогон подменяет, чтобы не зависеть от
+   * окружения. */
   uploader?: (p: {
     bytes: Uint8Array;
     fileName: string;
@@ -266,7 +270,7 @@ async function uploadToStorage(p: {
   fileName: string;
   contentType: string;
 }): Promise<{ key: string }> {
-  const saved = await storage.uploadFile({
+  const saved = await fileStorage.uploadFile({
     fileContent: p.bytes,
     fileName: p.fileName,
     contentType: p.contentType,
@@ -378,7 +382,10 @@ async function syncPhotos(
 
   const removeRows = rows.filter((r) => r.sourceUrl != null && !feedSet.has(r.sourceUrl));
   const keepRows = rows.filter((r) => r.sourceUrl != null && feedSet.has(r.sourceUrl));
-  const manualRows = rows.filter((r) => r.sourceUrl == null);
+  // Легаси-фото сидов лежат статикой в /photos/; ручные загрузки админки —
+  // storage://. Первые заменяем полным набором фида, вторые не трогаем.
+  const legacyRows = rows.filter((r) => r.sourceUrl == null && r.url.startsWith("/photos/"));
+  const manualRows = rows.filter((r) => r.sourceUrl == null && !r.url.startsWith("/photos/"));
   const toDownload = feedUrls.filter((u) => !bySourceUrl.has(u));
 
   // 1. Скачиваем новые фото и кладём в storage (вне транзакции — сеть не должна
@@ -425,16 +432,17 @@ async function syncPhotos(
       sql`SELECT id FROM cottages WHERE id = ${cottageId} FOR UPDATE`,
     );
 
-    if (removeRows.length > 0) {
+    // Легаси-фото убираем, только когда у объекта есть хотя бы одно рабочее
+    // фото фида (скачано сейчас или уже лежало в storage): иначе сбойный
+    // прогон (сеть легла, фид без фото) оставил бы объект вообще без галереи.
+    const legacyToRemove = uploaded.length > 0 || keepRows.length > 0 ? legacyRows : [];
+
+    const deleteIds = [...removeRows, ...legacyToRemove].map((r) => r.id);
+    if (deleteIds.length > 0) {
       await tx
         .delete(cottagePhotos)
-        .where(
-          inArray(
-            cottagePhotos.id,
-            removeRows.map((r) => r.id),
-          ),
-        );
-      result.photos.removed += removeRows.length;
+        .where(inArray(cottagePhotos.id, deleteIds));
+      result.photos.removed += deleteIds.length;
     }
 
     // Порядок: фид-фото по индексу фида, ручные — после них с сохранением относительного порядка
@@ -467,8 +475,8 @@ async function syncPhotos(
 
   // Удалённые из фида storage-объекты чистим best-effort (как deletePhoto —
   // ошибки storage не считаем ошибкой импорта). Вызов через async-обёртку:
-  // синглтон storage может кинуть синхронно ещё на этапе обращения к
-  // прокси (storage не выдан в окружении) — это тоже должно уходить в warn.
+  // хранилище может кинуть синхронно ещё на этапе инициализации бэкенда —
+  // это тоже должно уходить в warn.
   for (const row of removeRows) {
     if (row.url.startsWith("storage://")) {
       void safeDeleteStorageFile(row.url.slice(10), cottageId);
@@ -478,7 +486,7 @@ async function syncPhotos(
 
 async function safeDeleteStorageFile(key: string, cottageId: number): Promise<void> {
   try {
-    await storage.deleteFile({ fileKey: key });
+    await fileStorage.deleteFile({ fileKey: key });
   } catch (e) {
     log.warn("feed import: storage cleanup failed", {
       cottageId,

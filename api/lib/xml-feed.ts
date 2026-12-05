@@ -36,7 +36,9 @@ export interface FeedParseResult {
 }
 
 export const MAX_OFFERS_PER_FEED = 1000;
-export const MAX_PHOTOS_PER_OFFER = 30;
+// Лимит — защита от мусорных фидов, а не продуктовое ограничение: у объектов
+// CRM бывает 40+ фото, и галерея должна забирать их все.
+export const MAX_PHOTOS_PER_OFFER = 100;
 
 type XmlRecord = Record<string, unknown>;
 
