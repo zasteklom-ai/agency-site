@@ -4,6 +4,7 @@ import { getDb } from "../queries/connection";
 import { findLandingData } from "../queries/cottages";
 import { findPartnerBySlug } from "../queries/partners";
 import { LANDING_BY_SLUG } from "@contracts/landings";
+import { PERMANENT_REDIRECTS } from "@contracts/seo";
 
 export const STATIC_PUBLIC_PATHS = new Set([
   "/",
@@ -32,8 +33,11 @@ export async function resolvePublicPage(rawPathname: string): Promise<ResolvedPa
   if (pathname !== rawPathname) {
     return { kind: "redirect", status: 301, pathname };
   }
-  if (pathname === "/index.html") {
-    return { kind: "redirect", status: 301, pathname: "/" };
+  // Постоянные редиректы из SEO-конфига (старое → новое при смене структуры).
+  for (const r of PERMANENT_REDIRECTS) {
+    if (pathname === r.from) {
+      return { kind: "redirect", status: 301, pathname: r.to };
+    }
   }
 
   if (STATIC_PUBLIC_PATHS.has(pathname)) {

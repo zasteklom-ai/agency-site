@@ -13,13 +13,16 @@ export type MetrikaGoal =
   | "lead_submit"
   | "phone_click"
   | "messenger_click"
+  | "social_click"
+  | "email_click"
   | "contact_telegram"
   | "contact_max"
   | "contact_whatsapp"
   | "contact_call"
   | "calendar_range_selected"
   | "booking_dialog_open"
-  | "similar_cottage_click";
+  | "similar_cottage_click"
+  | "banquet_calc";
 
 const CONSENT_KEY = "gm_metrika_consent";
 let initialized = false;
@@ -43,6 +46,11 @@ export function setMetrikaConsent(value: "accepted" | "declined") {
   }
   if (value === "accepted") {
     initMetrika();
+    // Аналитика-подписчики (GA4 в lib/analytics.ts) стартуют на это событие,
+    // чтобы не было циклического импорта metrika ↔ analytics.
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("gm:analytics-consent"));
+    }
   } else {
     enabled = false;
   }

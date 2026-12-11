@@ -9,6 +9,7 @@ import { Pagination } from "@/components/seo/Pagination";
 import { parseCatalogPage, parseCatalogQuery, type CatalogSort } from "@contracts/catalog";
 import { CATALOG_PAGE_SIZE } from "@contracts/site";
 import { formatRub } from "@contracts/cottage-seo";
+import { buildCatalogMeta } from "@contracts/seo";
 
 export default function Catalog() {
   const [params, setParams] = useSearchParams();
@@ -27,10 +28,7 @@ export default function Catalog() {
   const totalPages = Math.ceil(total / CATALOG_PAGE_SIZE);
   const canonicalPath = page > 1 ? `/catalog?page=${page}` : "/catalog";
 
-  const title = minPrice
-    ? `Снять коттедж на сутки в СПб и Ленобласти — от ${formatRub(minPrice)} | Города Мира`
-    : "Каталог коттеджей посуточно в СПб и Ленобласти — Города Мира";
-  const description = `${total > 0 ? `${total} проверенных коттеджей` : "Каталог коттеджей"} посуточно в СПб и Ленинградской области${minPrice ? ` от ${formatRub(minPrice)}/сутки` : ""}. Фильтры по бане, бассейну, купели, спальням и району. Без комиссии.`;
+  const meta = buildCatalogMeta({ total, minPriceLabel: minPrice ? formatRub(minPrice) : null });
 
   const updateParams = (patch: Record<string, string | null>, resetPage = true) => {
     const next = new URLSearchParams(params);
@@ -170,7 +168,7 @@ export default function Catalog() {
 
   return (
     <div className="min-h-screen pt-20">
-      <PageMeta title={title} description={description} path={canonicalPath} />
+      <PageMeta title={meta.title} description={meta.description} path={canonicalPath} />
 
       <div className="bg-[#141414] py-12">
         <div className="container-site">

@@ -1,3 +1,5 @@
+import { SEO_LIMITS, truncateToWord } from "./seo";
+
 const TRANSLIT_MAP: Record<string, string> = {
   а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh",
   з: "z", и: "i", й: "j", к: "k", л: "l", м: "m", н: "n", о: "o",
@@ -172,8 +174,10 @@ export function buildCottageSeoTitle(c: CottageSeoSource): string {
   const h1 = buildCottageH1(c);
   const price = c.priceWeekday ?? c.price;
   const base = `${h1} | Города Мира`;
-  if (price && base.length <= 68) return `${h1} от ${formatRub(price)} | Города Мира`;
-  return base;
+  // Цену добавляем, только если вариант с ценой укладывается в лимит целиком;
+  // иначе режем базовый вариант по границе слова.
+  const withPrice = price ? `${h1} от ${formatRub(price)} | Города Мира` : null;
+  return truncateToWord(withPrice && withPrice.length <= SEO_LIMITS.title ? withPrice : base, SEO_LIMITS.title);
 }
 
 export function buildCottageSeoDescription(c: CottageSeoSource): string {
@@ -201,10 +205,8 @@ export function buildCottageSeoDescription(c: CottageSeoSource): string {
   ].filter(Boolean);
 
   const desc = parts.join(" ");
-  if (desc.length <= 165) return desc;
-  const cut = desc.slice(0, 162);
-  const lastSpace = cut.lastIndexOf(" ");
-  return `${cut.slice(0, lastSpace > 120 ? lastSpace : 162).replace(/[,;.]+$/, "")}…`;
+  // Единый лимит из SEO-конфига: подрезка строго по границе слова.
+  return truncateToWord(desc, SEO_LIMITS.description);
 }
 
 export function safeJsonLd(data: unknown): string {

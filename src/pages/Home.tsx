@@ -2,8 +2,9 @@ import { Link } from "react-router";
 import { trpc } from "@/providers/trpc";
 import { CottageCard } from "@/components/CottageCard";
 import { LeadForm } from "@/components/LeadForm";
-import { CONTACTS, REVIEW_LINKS, SITE_URL, SOCIAL } from "@/config";
+import { SOCIAL } from "@/config";
 import { PageMeta } from "@/components/PageMeta";
+import { buildAgencyJsonLd, buildHomeMeta } from "@contracts/seo";
 import {
   Flame,
   Waves,
@@ -74,44 +75,15 @@ export default function Home() {
   const { data: stats } = trpc.cottages.list.useQuery({ limit: 1 });
   const { data: landings } = trpc.cottages.landings.useQuery(undefined, { staleTime: 5 * 60_000 });
 
-  const agencyJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "RealEstateAgent",
-    "@id": `${SITE_URL}/#agency`,
-    name: "Города Мира — посуточная аренда коттеджей",
-    url: SITE_URL,
-    logo: `${SITE_URL}/logo.png`,
-    image: `${SITE_URL}/hero-v2.jpg`,
-    telephone: CONTACTS.phoneRaw,
-    email: CONTACTS.email,
-    priceRange: stats?.minPrice ? `от ${stats.minPrice} RUB` : "RUB",
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "Санкт-Петербург",
-      addressRegion: "Ленинградская область",
-      addressCountry: "RU",
-    },
-    areaServed: [
-      { "@type": "City", name: "Санкт-Петербург" },
-      { "@type": "AdministrativeArea", name: "Ленинградская область" },
-    ],
-    openingHoursSpecification: {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-      opens: "09:00",
-      closes: "22:00",
-    },
-    sameAs: [REVIEW_LINKS.yandexMaps, REVIEW_LINKS.gis2, SOCIAL.vk, SOCIAL.telegramChannel],
-  };
+  // Мета-теги и JSON-LD организации — из центрального SEO-конфига (contracts/seo.ts).
+  const agencyJsonLd = buildAgencyJsonLd({
+    priceRange: stats?.minPrice ? `от ${stats.minPrice} RUB` : undefined,
+  });
+  const meta = buildHomeMeta({ total: stats?.total });
 
   return (
     <div>
-      <PageMeta
-        title="Коттеджи посуточно в СПб и Ленобласти — снять дом на сутки | Города Мира"
-        description={`Аренда коттеджей посуточно в СПб и Ленинградской области: отдых на выходные, свадьбы, баня и бассейн. ${stats?.total ?? "Более 290"} проверенных домов. Подбор за 15 минут без комиссии.`}
-        path="/"
-        jsonLd={agencyJsonLd}
-      />
+      <PageMeta title={meta.title} description={meta.description} path="/" jsonLd={agencyJsonLd} />
       {/* Hero */}
       <section className="relative flex min-h-[92vh] items-end overflow-hidden">
         <img

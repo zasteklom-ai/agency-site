@@ -2,6 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { LeadForm } from "@/components/LeadForm";
 import { PageMeta } from "@/components/PageMeta";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
+import { AGENCY_ORGANIZATION_ID, buildEventsMeta, GEO } from "@contracts/seo";
+import { SITE_URL } from "@contracts/site";
 import {
   Heart,
   Cake,
@@ -260,16 +263,52 @@ const DISH_ALTS: Record<string, string> = {
 export default function Events() {
   const [activeMenu, setActiveMenu] = useState(0);
   const menu = MENU_VARIANTS[activeMenu];
+  const meta = buildEventsMeta();
+
+  // Банкетная служба как услуга: provider ссылается на @id организации —
+  // поисковик связывает услугу с карточкой компании из футера/главной.
+  const minMenuPrice = Math.min(...MENU_VARIANTS.map((v) => v.price));
+  const banquetServiceJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "@id": `${SITE_URL}/events#banquet`,
+    name: "Банкетная служба «Города Мира»",
+    serviceType: "Организация банкетов и загородных мероприятий",
+    provider: { "@id": AGENCY_ORGANIZATION_ID },
+    areaServed: [
+      { "@type": "City", name: GEO.city },
+      { "@type": "AdministrativeArea", name: GEO.region },
+    ],
+    description:
+      "Выездной банкет в любом коттедже каталога: готовые меню, сервировка, посуда, персонал и обслуживание под ключ.",
+    image: [`${SITE_URL}/banquet/banquet-hall.jpg`],
+    offers: {
+      "@type": "Offer",
+      priceSpecification: {
+        "@type": "UnitPriceSpecification",
+        price: minMenuPrice,
+        priceCurrency: "RUB",
+        unitText: "персона",
+      },
+    },
+  };
+
   return (
     <div className="min-h-screen pt-20">
       <PageMeta
-        title="Мероприятия и банкетная служба за городом — Города Мира"
-        description="Свадьбы, юбилеи, корпоративы в загородных коттеджах Ленобласти. Банкетное меню от 4 800 ₽/персона: холодные закуски, салаты, горячее, обслуживание под ключ."
+        title={meta.title}
+        description={meta.description}
         path="/events"
+        image="/banquet/banquet-hall.jpg"
+        imageSize={{ width: 564, height: 423 }}
+        jsonLd={banquetServiceJsonLd}
       />
       <div className="bg-[#141414] py-20">
         <div className="container-site text-center">
-          <p className="text-xs uppercase tracking-[0.3em] text-[#45c1af]">
+          <div className="text-left [&_a]:text-white/60 [&_span]:text-white/85">
+            <Breadcrumbs items={[{ label: "Главная", to: "/" }, { label: "Мероприятия и банкетная служба" }]} />
+          </div>
+          <p className="mt-8 text-xs uppercase tracking-[0.3em] text-[#45c1af]">
             Загородные праздники
           </p>
           <h1 className="font-display mx-auto mt-3 max-w-3xl text-3xl font-bold text-white sm:text-5xl">
@@ -489,7 +528,7 @@ export default function Events() {
             </p>
           </div>
           <div className="bg-[#1f1f1f] p-8 text-white sm:p-10">
-            <LeadForm dark />
+            <LeadForm dark extraGoal="banquet_calc" />
           </div>
         </div>
       </section>

@@ -5,7 +5,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { IMaskInput } from "react-imask";
 import { trpc } from "@/providers/trpc";
-import { reachGoal } from "@/lib/metrika";
+import { trackEvent } from "@/lib/analytics";
+import type { MetrikaGoal } from "@/lib/metrika";
 import { randomCaptchaPair, seededCaptchaPair } from "@/lib/captcha";
 
 // Форма — RHF + Zod v4, honeypot, маска телефона.
@@ -29,6 +30,8 @@ interface LeadFormProps {
   dark?: boolean;
   initialCheckIn?: Date;
   initialCheckOut?: Date;
+  // Дополнительная цель при успешной отправке (например, banquet_calc на /events).
+  extraGoal?: MetrikaGoal;
 }
 
 export function LeadForm({
@@ -37,6 +40,7 @@ export function LeadForm({
   dark = false,
   initialCheckIn,
   initialCheckOut,
+  extraGoal,
 }: LeadFormProps) {
   // Простая математическая капча: два числа, сумма проверяется refine'ом.
   // Это не reCAPTCHA — лёгкий барьер для ботов вместе с honeypot и rate-limit.
@@ -118,7 +122,7 @@ export function LeadForm({
   const onFormFocus = (e: FocusEvent<HTMLFormElement>) => {
     if (e.currentTarget.dataset.started === "1") return;
     e.currentTarget.dataset.started = "1";
-    reachGoal("form_start", { cottageId });
+    trackEvent("form_start", { cottageId });
   };
 
   const inputCls = `w-full border bg-transparent px-4 py-3 text-sm outline-none transition-colors placeholder:text-current/40 ${
@@ -128,7 +132,7 @@ export function LeadForm({
   }`;
 
   const onSubmit = handleSubmit((values) => {
-    reachGoal("form_submit", { cottageId, hasDates: Boolean(values.checkIn && values.checkOut) });
+    trackEvent("form_submit", { cottageId, hasDates: Boolean(values.checkIn && values.checkOut) });
     mutation.mutate(
       {
         name: values.name,
@@ -146,7 +150,10 @@ export function LeadForm({
         onSuccess: () => {
           reset();
           refreshCaptcha();
-          reachGoal("lead_submit", { cottageId });
+          trackEvent("lead_submit", { cottageId });
+          // Страница-родитель (например, /events) может задать свою цель:
+          // там заявка = запрос расчёта банкета.
+          if (extraGoal) trackEvent(extraGoal, { cottageId });
           setSent(true);
         },
         onError: refreshCaptcha,

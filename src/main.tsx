@@ -6,10 +6,10 @@ import superjson from "superjson";
 import type { DehydratedState } from "@tanstack/react-query";
 import "./index.css";
 import { TRPCProvider } from "@/providers/trpc";
-import { initMetrika } from "@/lib/metrika";
+import { initAnalytics } from "@/lib/analytics";
 import App from "./App.tsx";
 
-initMetrika();
+initAnalytics();
 
 const container = document.getElementById("root")!;
 const dehydratedState = window.__SSR_STATE__

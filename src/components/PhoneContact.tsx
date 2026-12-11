@@ -1,6 +1,8 @@
 import { Phone, Send } from "lucide-react";
 import { CONTACTS } from "@/config";
-import { reachGoal } from "@/lib/metrika";
+
+// Цели Метрики навешиваются декларативно через data-ym-goal — клики ловит
+// делегированный слушатель в lib/analytics.ts (без onClick-хендлеров).
 
 function MaxIcon({ size = 18 }: { size?: number }) {
   return (
@@ -63,7 +65,8 @@ export function PhoneContact({
   const phoneLink = (
     <a
       href={`tel:${CONTACTS.phoneRaw}`}
-      onClick={() => reachGoal("phone_click", { placement: variant })}
+      data-ym-goal="phone_click"
+      data-ym-props={JSON.stringify({ placement: variant })}
       className={`whitespace-nowrap font-bold tracking-wide transition-colors ${textColor} ${
         variant === "header" || variant === "card" ? "text-[15px]" : "text-sm"
       } ${linkClassName}`}
@@ -82,7 +85,8 @@ export function PhoneContact({
           rel="noopener noreferrer"
           aria-label={m.label}
           title={m.label}
-          onClick={() => reachGoal("messenger_click", { channel: m.key, placement: variant })}
+          data-ym-goal="messenger_click"
+          data-ym-props={JSON.stringify({ channel: m.key, placement: variant })}
           className="flex h-8 w-8 items-center justify-center rounded-full bg-black/5 transition-transform hover:scale-110 hover:bg-[#1f7567]/15"
         >
           {m.icon}
@@ -96,7 +100,8 @@ export function PhoneContact({
       <div className={`flex items-center gap-3 ${className}`}>
         <a
           href={`tel:${CONTACTS.phoneRaw}`}
-          onClick={() => reachGoal("phone_click", { placement: variant })}
+          data-ym-goal="phone_click"
+          data-ym-props={JSON.stringify({ placement: variant })}
           className={`flex items-center gap-2.5 ${textColor}`}
           aria-label={`Позвонить ${CONTACTS.phoneDisplay}`}
         >

@@ -94,7 +94,7 @@ app.get("/readyz", async (c) => {
 
 // iCal-экспорт для Авито/ЦИАН: plain HTTP GET, НЕ tRPC (краулеры не шлют JSON).
 app.route("/api/ical", icalRoutes);
-// Динамические sitemap.xml / robots.txt и генератор OG-картинок.
+// Динамические sitemap.xml / robots.txt, верификационный файл Яндекса и генератор OG-картинок.
 app.route("/", seoRoutes);
 // Раздача фото из локального хранилища (self-hosted замена presigned URL).
 app.route("/api", filesRoutes);

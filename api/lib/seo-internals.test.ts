@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRobotsTxt } from "../routes/seo";
+import { buildRobotsTxt, seoRoutes, YANDEX_VERIFICATION_CODE } from "../routes/seo";
 import { assertValidImageBytes, sniffImageFormat } from "./image-variants";
 import { splitHoistedHead } from "./render-page";
 
@@ -18,6 +18,21 @@ describe("buildRobotsTxt", () => {
   it("содержит Sitemap и Clean-param для меток", () => {
     expect(txt).toContain("Sitemap: https://goroda-mira.ru/sitemap.xml");
     expect(txt).toContain("Clean-param: utm_source");
+  });
+});
+
+describe("верификация Яндекс.Вебмастера", () => {
+  it("отдаёт HTML с кодом по пути /yandex_<code>.html", async () => {
+    const res = await seoRoutes.request(`/yandex_${YANDEX_VERIFICATION_CODE}.html`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toContain("text/html");
+    const html = await res.text();
+    expect(html).toContain(`Verification: ${YANDEX_VERIFICATION_CODE}`);
+  });
+
+  it("не отвечает на чужие коды верификации", async () => {
+    const res = await seoRoutes.request("/yandex_0000000000000000.html");
+    expect(res.status).toBe(404);
   });
 });
 

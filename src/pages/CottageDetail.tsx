@@ -283,6 +283,7 @@ export default function CottageDetail() {
         description={pageDescription}
         path={canonicalPath}
         image={ogImageUrl}
+        imageSize={{ width: 1200, height: 630 }}
         jsonLd={jsonLd}
       />
 

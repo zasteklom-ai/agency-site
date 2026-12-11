@@ -2,6 +2,8 @@ import { Link } from "react-router";
 import { Mail, MapPin, Send } from "lucide-react";
 import { PhoneContact } from "./PhoneContact";
 import { CONTACTS, LEGAL, SOCIAL } from "@/config";
+import { safeJsonLd } from "@contracts/cottage-seo";
+import { buildAgencyJsonLd } from "@contracts/seo";
 
 function VkIcon({ size = 15 }: { size?: number }) {
   return (
@@ -14,6 +16,12 @@ function VkIcon({ size = 15 }: { size?: number }) {
 export function Footer() {
   return (
     <footer className="section-dark">
+      {/* Organization/LocalBusiness на каждой странице: @id совпадает с главной —
+          поисковик склеивает сущность сайта в одну. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(buildAgencyJsonLd()) }}
+      />
       <div className="container-site grid gap-10 py-16 md:grid-cols-4">
         <div>
           <div className="flex items-center gap-3">
@@ -69,7 +77,7 @@ export function Footer() {
           <h4 className="font-display text-lg text-[#45c1af]">Контакты</h4>
           <div className="mt-4 flex flex-col gap-3 text-sm text-white/70">
             <PhoneContact variant="footer" />
-            <a href={`mailto:${CONTACTS.email}`} className="flex items-center gap-2 hover:text-[#45c1af]">
+            <a href={`mailto:${CONTACTS.email}`} data-ym-goal="email_click" className="flex items-center gap-2 hover:text-[#45c1af]">
               <Mail size={15} /> {CONTACTS.email}
             </a>
             <span className="flex items-center gap-2">
@@ -77,10 +85,10 @@ export function Footer() {
             </span>
             <span className="text-xs text-white/50">{LEGAL.workHours}</span>
             <div className="mt-2 flex flex-wrap items-center gap-4 border-t border-white/10 pt-4">
-              <a href={SOCIAL.vk} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-[#45c1af]">
+              <a href={SOCIAL.vk} target="_blank" rel="noopener noreferrer" data-ym-goal="social_click" data-ym-props='{"channel":"vk"}' className="flex items-center gap-2 hover:text-[#45c1af]">
                 <VkIcon /> ВКонтакте
               </a>
-              <a href={SOCIAL.telegramChannel} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-[#45c1af]">
+              <a href={SOCIAL.telegramChannel} target="_blank" rel="noopener noreferrer" data-ym-goal="social_click" data-ym-props='{"channel":"telegram_channel"}' className="flex items-center gap-2 hover:text-[#45c1af]">
                 <Send size={15} /> Telegram
               </a>
             </div>

@@ -124,7 +124,7 @@ describe("buildCottageH1 и JSON-LD", () => {
     expect(safeJsonLd({ name: "</script><script>alert(1)</script>" })).not.toContain("<");
   });
 
-  it("укладывает description в 165 символов", () => {
+  it("укладывает description в 160 символов (с многоточием — 161)", () => {
     const desc = buildCottageSeoDescription({
       id: 1,
       title: "Очень длинное название загородного коттеджа с панорамными окнами и видом на лес",
@@ -135,7 +135,7 @@ describe("buildCottageH1 и JSON-LD", () => {
       priceWeekday: 15000,
       hasPool: true,
     });
-    expect(desc.length).toBeLessThanOrEqual(165);
+    expect(desc.length).toBeLessThanOrEqual(161);
     expect(desc.replace(/\u00A0/g, " ")).toContain("15 000 ₽");
   });
 });
