@@ -2,8 +2,8 @@ import { Link } from "react-router";
 import { trpc } from "@/providers/trpc";
 import { CottageCard } from "@/components/CottageCard";
 import { LeadForm } from "@/components/LeadForm";
-import { SOCIAL } from "@/config";
-import { usePageMeta } from "@/hooks/usePageMeta";
+import { CONTACTS, REVIEW_LINKS, SITE_URL, SOCIAL } from "@/config";
+import { PageMeta } from "@/components/PageMeta";
 import {
   Flame,
   Waves,
@@ -72,18 +72,53 @@ const ADVANTAGES = [
 export default function Home() {
   const { data: featured } = trpc.cottages.featured.useQuery({ limit: 6 });
   const { data: stats } = trpc.cottages.list.useQuery({ limit: 1 });
-  usePageMeta(
-    "Города Мира — аренда коттеджей посуточно в СПб и Ленобласти для праздников",
-    "Свадьбы, юбилеи, корпоративы за городом: 287 проверенных коттеджей с банями, бассейнами и купелями. Бесплатный подбор за 15 минут, банкетная служба.",
-  );
+  const { data: landings } = trpc.cottages.landings.useQuery(undefined, { staleTime: 5 * 60_000 });
+
+  const agencyJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "RealEstateAgent",
+    "@id": `${SITE_URL}/#agency`,
+    name: "Города Мира — посуточная аренда коттеджей",
+    url: SITE_URL,
+    logo: `${SITE_URL}/logo.png`,
+    image: `${SITE_URL}/hero-v2.jpg`,
+    telephone: CONTACTS.phoneRaw,
+    email: CONTACTS.email,
+    priceRange: stats?.minPrice ? `от ${stats.minPrice} RUB` : "RUB",
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Санкт-Петербург",
+      addressRegion: "Ленинградская область",
+      addressCountry: "RU",
+    },
+    areaServed: [
+      { "@type": "City", name: "Санкт-Петербург" },
+      { "@type": "AdministrativeArea", name: "Ленинградская область" },
+    ],
+    openingHoursSpecification: {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+      opens: "09:00",
+      closes: "22:00",
+    },
+    sameAs: [REVIEW_LINKS.yandexMaps, REVIEW_LINKS.gis2, SOCIAL.vk, SOCIAL.telegramChannel],
+  };
 
   return (
     <div>
+      <PageMeta
+        title="Коттеджи посуточно в СПб и Ленобласти — снять дом на сутки | Города Мира"
+        description={`Аренда коттеджей посуточно в СПб и Ленинградской области: отдых на выходные, свадьбы, баня и бассейн. ${stats?.total ?? "Более 290"} проверенных домов. Подбор за 15 минут без комиссии.`}
+        path="/"
+        jsonLd={agencyJsonLd}
+      />
       {/* Hero */}
       <section className="relative flex min-h-[92vh] items-end overflow-hidden">
         <img
           src="/hero-v2.jpg"
-          alt="Коттедж вечером"
+          alt="Коттедж посуточно в Ленинградской области вечером"
+          fetchPriority="high"
+          decoding="async"
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#141414] via-[#141414]/40 to-[#141414]/20" />
@@ -92,8 +127,8 @@ export default function Home() {
             Санкт-Петербург и Ленинградская область
           </p>
           <h1 className="font-display max-w-3xl text-4xl font-bold leading-tight text-white sm:text-5xl lg:text-6xl">
-            Коттеджи посуточно для ваших{" "}
-            <span className="text-[#45c1af]">праздников</span>
+            Коттеджи посуточно в СПб и Ленобласти для{" "}
+            <span className="text-[#45c1af]">отдыха и праздников</span>
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-white/70 sm:text-lg">
             Свадьбы, юбилеи, корпоративы и отдых с близкими — {stats?.total ?? 290}{" "}
@@ -114,14 +149,14 @@ export default function Home() {
       <section className="border-b border-[#e3e7e4] bg-white py-8">
         <div className="container-site flex flex-wrap items-center justify-center gap-x-10 gap-y-4">
           {[
-            { icon: Flame, label: "С баней", q: "?banya=1" },
-            { icon: Waves, label: "С бассейном", q: "?pool=1" },
-            { icon: Droplets, label: "С купелью", q: "?kupel=1" },
-            { icon: Sparkles, label: "Для свадеб", q: "" },
+            { icon: Flame, label: "С баней", to: "/cottages-s-banej" },
+            { icon: Waves, label: "С бассейном", to: "/cottages-s-basseinom" },
+            { icon: Droplets, label: "С купелью", to: "/cottages-s-kupelyu" },
+            { icon: Sparkles, label: "Для свадеб", to: "/cottages-dlya-svadby" },
           ].map((f) => (
             <Link
               key={f.label}
-              to={`/catalog${f.q}`}
+              to={f.to}
               className="flex items-center gap-3 text-sm uppercase tracking-wider text-[#1f1f1f]/70 transition-colors hover:text-[#1f7567]"
             >
               <f.icon size={20} className="text-[#1f7567]" />
@@ -157,6 +192,34 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Популярные направления */}
+      {landings && landings.length > 0 ? (
+        <section className="border-y border-[#e3e7e4] bg-[#f2f6f4] py-16">
+          <div className="container-site">
+            <p className="text-xs uppercase tracking-[0.3em] text-[#1f7567]">Направления и форматы</p>
+            <h2 className="font-display mt-3 text-3xl font-bold text-[#1f1f1f] sm:text-4xl">
+              Популярные подборки коттеджей
+            </h2>
+            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {landings.slice(0, 12).map(({ landing, count, minPrice }) => (
+                <Link
+                  key={landing.slug}
+                  to={landing.path}
+                  className="group border border-[#e3e7e4] bg-white p-5 transition-colors hover:border-[#1f7567]"
+                >
+                  <span className="font-display text-lg font-semibold text-[#1f1f1f] group-hover:text-[#1f7567]">
+                    {landing.navLabel}
+                  </span>
+                  <span className="mt-2 block text-xs text-[#1f1f1f]/50">
+                    {count} объектов{minPrice ? ` · от ${minPrice.toLocaleString("ru-RU")} ₽` : ""}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* Мероприятия */}
       <section className="section-dark py-24">

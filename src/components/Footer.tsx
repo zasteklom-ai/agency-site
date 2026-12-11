@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { Mail, MapPin, Send } from "lucide-react";
 import { PhoneContact } from "./PhoneContact";
-import { CONTACTS, SOCIAL } from "@/config";
+import { CONTACTS, LEGAL, SOCIAL } from "@/config";
 
 function VkIcon({ size = 15 }: { size?: number }) {
   return (
@@ -14,13 +14,17 @@ function VkIcon({ size = 15 }: { size?: number }) {
 export function Footer() {
   return (
     <footer className="section-dark">
-      <div className="container-site grid gap-10 py-16 md:grid-cols-3">
+      <div className="container-site grid gap-10 py-16 md:grid-cols-4">
         <div>
           <div className="flex items-center gap-3">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden">
               <img
                 src="/logo.png"
                 alt="Логотип Города Мира"
+                width={48}
+                height={48}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-contain"
               />
             </span>
@@ -29,72 +33,74 @@ export function Footer() {
             </div>
           </div>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">
-            Посуточная аренда коттеджей в Санкт-Петербурге и Ленинградской
-            области для праздников, свадеб и мероприятий.
+            Посуточная аренда коттеджей в Санкт-Петербурге и Ленинградской области для отдыха, праздников, свадеб и мероприятий.
           </p>
         </div>
+
         <div>
-          <h4 className="font-display text-lg text-[#45c1af]">Навигация</h4>
+          <h4 className="font-display text-lg text-[#45c1af]">Популярные подборки</h4>
           <nav className="mt-4 flex flex-col gap-2 text-sm text-white/70">
-            <Link to="/catalog" className="hover:text-[#45c1af]">
-              Каталог коттеджей
-            </Link>
-            <Link to="/partners" className="hover:text-[#45c1af]">
-              Площадки для мероприятий и банкетов
-            </Link>
-            <Link to="/reviews" className="hover:text-[#45c1af]">
-              Отзывы
-            </Link>
-            <Link to="/about" className="hover:text-[#45c1af]">
-              О нас
-            </Link>
-            <Link to="/contacts" className="hover:text-[#45c1af]">
-              Контакты
-            </Link>
+            <Link to="/catalog" className="hover:text-[#45c1af]">Каталог коттеджей</Link>
+            <Link to="/cottages-na-sutki" className="hover:text-[#45c1af]">Коттедж на сутки</Link>
+            <Link to="/cottages-s-banej" className="hover:text-[#45c1af]">Коттеджи с баней</Link>
+            <Link to="/cottages-s-basseinom" className="hover:text-[#45c1af]">Коттеджи с бассейном</Link>
+            <Link to="/cottages-na-beregu-ozera" className="hover:text-[#45c1af]">На берегу озера</Link>
+            <Link to="/cottages-dlya-svadby" className="hover:text-[#45c1af]">Для свадьбы</Link>
+            <Link to="/cottages-na-novyy-god" className="hover:text-[#45c1af]">На Новый год</Link>
           </nav>
         </div>
+
+        <div>
+          <h4 className="font-display text-lg text-[#45c1af]">Районы и компания</h4>
+          <nav className="mt-4 flex flex-col gap-2 text-sm text-white/70">
+            <Link to="/cottages-vsevolozhskiy-rayon" className="hover:text-[#45c1af]">Всеволожский район</Link>
+            <Link to="/cottages-priozerskiy-rayon" className="hover:text-[#45c1af]">Приозерский район</Link>
+            <Link to="/cottages-vyborgskiy-rayon" className="hover:text-[#45c1af]">Выборгский район</Link>
+            <Link to="/cottages-lomonosovskiy-rayon" className="hover:text-[#45c1af]">Ломоносовский район</Link>
+            <Link to="/cottages-gatchinskiy-rayon" className="hover:text-[#45c1af]">Гатчинский район</Link>
+            <Link to="/partners" className="hover:text-[#45c1af]">Площадки для мероприятий</Link>
+            <Link to="/reviews" className="hover:text-[#45c1af]">Отзывы</Link>
+            <Link to="/about" className="hover:text-[#45c1af]">О нас</Link>
+            <Link to="/contacts" className="hover:text-[#45c1af]">Контакты</Link>
+          </nav>
+        </div>
+
         <div>
           <h4 className="font-display text-lg text-[#45c1af]">Контакты</h4>
           <div className="mt-4 flex flex-col gap-3 text-sm text-white/70">
             <PhoneContact variant="footer" />
-            <a
-              href={`mailto:${CONTACTS.email}`}
-              className="flex items-center gap-2 hover:text-[#45c1af]"
-            >
+            <a href={`mailto:${CONTACTS.email}`} className="flex items-center gap-2 hover:text-[#45c1af]">
               <Mail size={15} /> {CONTACTS.email}
             </a>
             <span className="flex items-center gap-2">
               <MapPin size={15} /> Санкт-Петербург и Ленинградская область
             </span>
-            <div className="mt-2 flex items-center gap-4 border-t border-white/10 pt-4">
-              <a
-                href={SOCIAL.vk}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 hover:text-[#45c1af]"
-              >
-                <VkIcon /> Сообщество ВКонтакте
+            <span className="text-xs text-white/50">{LEGAL.workHours}</span>
+            <div className="mt-2 flex flex-wrap items-center gap-4 border-t border-white/10 pt-4">
+              <a href={SOCIAL.vk} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-[#45c1af]">
+                <VkIcon /> ВКонтакте
               </a>
-              <a
-                href={SOCIAL.telegramChannel}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 hover:text-[#45c1af]"
-              >
-                <Send size={15} /> Telegram-канал
+              <a href={SOCIAL.telegramChannel} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-[#45c1af]">
+                <Send size={15} /> Telegram
               </a>
             </div>
           </div>
         </div>
       </div>
-      <div className="border-t border-white/10 py-6 text-center text-xs text-white/40">
-        © {new Date().getFullYear()} Города Мира. Посуточная аренда коттеджей.{" "}
-        <Link
-          to="/admin"
-          className="text-white/25 transition-colors hover:text-[#45c1af]"
-        >
-          Вход для администратора
-        </Link>
+
+      <div className="border-t border-white/10 py-6">
+        <div className="container-site flex flex-col items-center gap-3 text-center text-xs text-white/40">
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+            <Link to="/privacy" className="hover:text-[#45c1af]">Политика конфиденциальности</Link>
+            <Link to="/oferta" className="hover:text-[#45c1af]">Договор оферты</Link>
+            <Link to="/contacts" className="hover:text-[#45c1af]">Реквизиты и контакты</Link>
+          </div>
+          <div>
+            © {new Date().getFullYear()} {LEGAL.entityName}.{" "}
+            {LEGAL.inn ? `ИНН ${LEGAL.inn}${LEGAL.ogrn ? ` · ОГРН ${LEGAL.ogrn}` : ""} · ` : ""}
+            Информация на сайте не является публичной офертой (ст. 437 ГК РФ).
+          </div>
+        </div>
       </div>
     </footer>
   );

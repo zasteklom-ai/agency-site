@@ -1,18 +1,18 @@
 import { Link } from "react-router";
 import { ArrowRight, MapPin } from "lucide-react";
 import { trpc } from "@/providers/trpc";
-import { usePageMeta } from "@/hooks/usePageMeta";
+import { PageMeta } from "@/components/PageMeta";
 
 export default function Partners() {
-  usePageMeta(
-    "Площадки для мероприятий и банкетов | Города Мира",
-    "Партнёрские банкетные комплексы и базы отдыха: банкетные залы, проживание, кейтеринг и шоу-программа под ключ. Площадки проверены нашей командой.",
-  );
-
   const { data: partners, isLoading } = trpc.partners.list.useQuery();
 
   return (
     <div className="min-h-screen pt-20">
+      <PageMeta
+        title="Площадки для мероприятий и банкетов в Ленобласти | Города Мира"
+        description="Партнёрские банкетные комплексы и базы отдыха в СПб и Ленобласти: банкетные залы, проживание, кейтеринг и шоу-программа под ключ. Площадки проверены нашей командой."
+        path="/partners"
+      />
       <div className="bg-[#141414] py-20">
         <div className="container-site">
           <p className="text-xs uppercase tracking-[0.3em] text-[#45c1af]">

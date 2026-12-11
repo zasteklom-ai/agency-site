@@ -15,46 +15,64 @@ import {
 } from "drizzle-orm/mysql-core";
 import type { PartnerContent } from "@contracts/partners";
 
-export const cottages = mysqlTable("cottages", {
-  id: serial("id").primaryKey(),
-  externalId: varchar("external_id", { length: 64 }).notNull().unique(),
-  title: varchar("title", { length: 255 }).notNull(),
-  description: text("description"),
-  address: varchar("address", { length: 512 }),
-  district: varchar("district", { length: 128 }),
-  lat: double("lat"),
-  lng: double("lng"),
-  bedrooms: int("bedrooms"),
-  beds: int("beds"),
-  totalArea: double("total_area"),
-  landArea: double("land_area"),
-  price: int("price"),
-  hasBanya: boolean("has_banya").notNull().default(false),
-  hasSauna: boolean("has_sauna").notNull().default(false),
-  hasPool: boolean("has_pool").notNull().default(false),
-  hasKupel: boolean("has_kupel").notNull().default(false),
-  hasBilliard: boolean("has_billiard").notNull().default(false),
-  hasBbq: boolean("has_bbq").notNull().default(false),
-  priceWeekday: int("price_weekday"),
-  priceFriday: int("price_friday"),
-  priceSaturday: int("price_saturday"),
-  priceWeekend: int("price_weekend"),
-  priceNewyear: int("price_newyear"),
-  deposit: int("deposit"),
-  amenities: text("amenities"),
-  status: varchar("status", { length: 32 }).notNull().default("active"),
-  icalExportToken: varchar("ical_export_token", { length: 64 }),
-  icalImportAvitoUrl: varchar("ical_import_avito_url", { length: 1024 }),
-  icalImportCianUrl: varchar("ical_import_cian_url", { length: 1024 }),
-  videoUrl: varchar("video_url", { length: 1024 }),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
-});
+export const cottages = mysqlTable(
+  "cottages",
+  {
+    id: serial("id").primaryKey(),
+    externalId: varchar("external_id", { length: 64 }).notNull().unique(),
+    slug: varchar("slug", { length: 191 }),
+    title: varchar("title", { length: 255 }).notNull(),
+    seoLead: text("seo_lead"),
+    description: text("description"),
+    address: varchar("address", { length: 512 }),
+    district: varchar("district", { length: 128 }),
+    locality: varchar("locality", { length: 128 }),
+    lat: double("lat"),
+    lng: double("lng"),
+    bedrooms: int("bedrooms"),
+    beds: int("beds"),
+    totalArea: double("total_area"),
+    landArea: double("land_area"),
+    price: int("price"),
+    hasBanya: boolean("has_banya").notNull().default(false),
+    hasSauna: boolean("has_sauna").notNull().default(false),
+    hasPool: boolean("has_pool").notNull().default(false),
+    hasKupel: boolean("has_kupel").notNull().default(false),
+    hasBilliard: boolean("has_billiard").notNull().default(false),
+    hasBbq: boolean("has_bbq").notNull().default(false),
+    nearWater: boolean("near_water").notNull().default(false),
+    partyFriendly: boolean("party_friendly").notNull().default(false),
+    kidsFriendly: boolean("kids_friendly").notNull().default(false),
+    weddingFriendly: boolean("wedding_friendly").notNull().default(false),
+    gatedCommunity: boolean("gated_community").notNull().default(false),
+    priceWeekday: int("price_weekday"),
+    priceFriday: int("price_friday"),
+    priceSaturday: int("price_saturday"),
+    priceWeekend: int("price_weekend"),
+    priceNewyear: int("price_newyear"),
+    deposit: int("deposit"),
+    amenities: text("amenities"),
+    status: varchar("status", { length: 32 }).notNull().default("active"),
+    icalExportToken: varchar("ical_export_token", { length: 64 }),
+    icalImportAvitoUrl: varchar("ical_import_avito_url", { length: 1024 }),
+    icalImportCianUrl: varchar("ical_import_cian_url", { length: 1024 }),
+    videoUrl: varchar("video_url", { length: 1024 }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_cottages_slug").on(t.slug),
+    index("idx_cottages_status_district").on(t.status, t.district),
+    index("idx_cottages_status_locality").on(t.status, t.locality),
+  ],
+);
 
 export const cottagePhotos = mysqlTable("cottage_photos", {
   id: serial("id").primaryKey(),
   cottageId: bigint("cottage_id", { mode: "number", unsigned: true }).notNull(),
   url: varchar("url", { length: 512 }).notNull(),
+  webKey: varchar("web_key", { length: 512 }),
+  thumbKey: varchar("thumb_key", { length: 512 }),
   sortOrder: int("sort_order").notNull().default(0),
   // URL фото в исходном XML-фиде — merge-ключ при повторном импорте:
   // совпал source_url → фото оставляем, новые скачиваем, пропавшие удаляем.
@@ -72,6 +90,39 @@ export const leads = mysqlTable("leads", {
   message: text("message"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+export const consents = mysqlTable("consents", {
+  id: serial("id").primaryKey(),
+  leadId: bigint("lead_id", { mode: "number", unsigned: true }).references(() => leads.id, {
+    onDelete: "cascade",
+  }),
+  subjectHash: varchar("subject_hash", { length: 64 }).notNull(),
+  policyVersion: varchar("policy_version", { length: 16 }).notNull(),
+  grantedAt: timestamp("granted_at").notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at"),
+  ip: varchar("ip", { length: 45 }),
+  source: varchar("source", { length: 64 }),
+});
+
+export const reviews = mysqlTable(
+  "reviews",
+  {
+    id: serial("id").primaryKey(),
+    cottageId: bigint("cottage_id", { mode: "number", unsigned: true }).references(() => cottages.id, {
+      onDelete: "cascade",
+    }),
+    author: varchar("author", { length: 128 }).notNull(),
+    rating: int("rating"),
+    text: text("text").notNull(),
+    source: varchar("source", { length: 64 }).notNull(),
+    sourceUrl: varchar("source_url", { length: 1024 }),
+    publishedAt: timestamp("published_at").notNull(),
+    isPublished: boolean("is_published").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => [index("idx_reviews_cottage_published").on(t.cottageId, t.isPublished)],
+);
 
 // Брони и блокировки дат. end_date — эксклюзивный (день выезда свободен):
 // бронь 10→13 занимает ночи 10, 11, 12. Это же соглашение использует RFC 5545

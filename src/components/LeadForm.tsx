@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FocusEvent } from "react";
+import { Link } from "react-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -75,6 +76,9 @@ export function LeadForm({
           message: z.string().trim().max(2000).optional(),
           // Honeypot: скрыто от людей, боты заполняют — заявку выкидываем молча
           website: z.string().optional(),
+          consent: z.boolean().refine((v) => v, {
+            message: "Подтвердите согласие на обработку персональных данных",
+          }),
           captcha: z.string().superRefine((v, ctx) => {
             if (v === "") {
               ctx.addIssue({ code: "custom", message: "Решите пример" });
@@ -111,11 +115,18 @@ export function LeadForm({
       guests: "",
       message: "",
       website: "",
+      consent: false,
       captcha: "",
     },
   });
 
   const mutation = trpc.leads.create.useMutation();
+
+  const onFormFocus = (e: FocusEvent<HTMLFormElement>) => {
+    if (e.currentTarget.dataset.started === "1") return;
+    e.currentTarget.dataset.started = "1";
+    reachGoal("form_start", { cottageId });
+  };
 
   const inputCls = `w-full border bg-transparent px-4 py-3 text-sm outline-none transition-colors placeholder:text-current/40 ${
     dark
@@ -124,6 +135,7 @@ export function LeadForm({
   }`;
 
   const onSubmit = handleSubmit((values) => {
+    reachGoal("form_submit", { cottageId, hasDates: Boolean(values.checkIn && values.checkOut) });
     mutation.mutate(
       {
         name: values.name,
@@ -133,6 +145,8 @@ export function LeadForm({
         checkOut: values.checkOut ? fromInputDate(values.checkOut) : undefined,
         guests: values.guests ? Number(values.guests) : undefined,
         message: values.message || undefined,
+        consent: true,
+        source: cottageId ? "cottage_card" : "lead_form",
         website: values.website || undefined,
       },
       {
@@ -164,7 +178,7 @@ export function LeadForm({
     msg ? <p className="mt-1 text-xs text-red-600">{msg}</p> : null;
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={onSubmit} onFocusCapture={onFormFocus} className="flex flex-col gap-4" noValidate>
       <div>
         <input
           {...register("name")}
@@ -269,9 +283,26 @@ export function LeadForm({
         {err(errors.captcha?.message)}
       </div>
 
+      <div>
+        <label className={`flex cursor-pointer items-start gap-3 text-xs leading-relaxed ${dark ? "text-white/60" : "text-[#1f1f1f]/60"}`}>
+          <input
+            type="checkbox"
+            {...register("consent")}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[#1f7567]"
+          />
+          <span>
+            Я согласен на обработку персональных данных в соответствии с{" "}
+            <Link to="/privacy" className="underline underline-offset-2 hover:text-[#45c1af]">
+              политикой конфиденциальности
+            </Link>
+          </span>
+        </label>
+        {err(errors.consent?.message)}
+      </div>
+
       {mutation.isError && (
         <p className="text-sm text-red-600">
-          Не удалось отправить заявку. Попробуйте ещё раз или позвоните нам.
+          {mutation.error.message || "Не удалось отправить заявку. Попробуйте ещё раз или позвоните нам."}
         </p>
       )}
 

@@ -6,20 +6,33 @@ import { createRouter, publicQuery, protectedProcedure } from "./middleware";
 import {
   findCottages,
   findCottageById,
+  findCottageBySlug,
   findFeaturedCottages,
   findDistricts,
+  findSimilarCottages,
+  findLandingData,
+  listAvailableLandings,
+  invalidateLandingIndex,
   resolvePhotoUrls,
 } from "./queries/cottages";
+import { createLeadWithConsent } from "./queries/leads";
+import { createReview, deleteReview, listReviews } from "./queries/reviews";
+import {
+  buildCottageSlug,
+  cleanImportedDescription,
+  detectCottageTags,
+  extractLocality,
+} from "@contracts/cottage-seo";
 import {
   cancelRange,
   listBookingsByProperty,
   upsertBooking,
 } from "./queries/bookings";
 import { getDb } from "./queries/connection";
-import { leads, cottages, cottagePhotos } from "@db/schema";
+import { cottages, cottagePhotos } from "@db/schema";
 import { fileStorage } from "./lib/file-storage";
+import { assertValidImageBytes, buildWebpVariants } from "./lib/image-variants";
 import { clientIp, rateLimit } from "./lib/ratelimit";
-import { sendTelegramLead } from "./lib/telegram";
 import { resolveSiteUrl } from "./lib/env";
 import { syncCottageIcal } from "./lib/ical-sync";
 import { decodeFeedXml, fetchFeedByUrl, planFeedImport, importFeed } from "./lib/feed-import";
@@ -89,19 +102,30 @@ export const appRouter = createRouter({
       .input(
         z.object({
           district: z.string().optional(),
+          districts: z.array(z.string()).max(30).optional(),
+          locality: z.string().optional(),
           minPrice: z.number().optional(),
           maxPrice: z.number().optional(),
           minBedrooms: z.number().optional(),
           minBeds: z.number().optional(),
+          maxBeds: z.number().optional(),
           minArea: z.number().optional(),
           hasBanya: z.boolean().optional(),
           hasPool: z.boolean().optional(),
           hasKupel: z.boolean().optional(),
           hasSauna: z.boolean().optional(),
+          hasBilliard: z.boolean().optional(),
+          hasBbq: z.boolean().optional(),
+          nearWater: z.boolean().optional(),
+          partyFriendly: z.boolean().optional(),
+          kidsFriendly: z.boolean().optional(),
+          weddingFriendly: z.boolean().optional(),
+          gatedCommunity: z.boolean().optional(),
+          excludeId: z.number().int().positive().optional(),
           search: z.string().optional(),
           sort: z.enum(["price_asc", "price_desc", "area_desc", "newest"]).optional(),
-          limit: z.number().optional(),
-          offset: z.number().optional(),
+          limit: z.number().int().min(1).max(100).optional(),
+          offset: z.number().int().min(0).optional(),
         }),
       )
       .query(({ input }) => findCottages(input)),
@@ -110,11 +134,78 @@ export const appRouter = createRouter({
       .input(z.object({ id: z.number() }))
       .query(({ input }) => findCottageById(input.id)),
 
+    bySlug: publicQuery
+      .input(z.object({ slug: z.string().trim().min(1).max(191) }))
+      .query(async ({ input }) => {
+        const row = await findCottageBySlug(input.slug);
+        if (!row) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Объект не найден" });
+        }
+        return row;
+      }),
+
+    similar: publicQuery
+      .input(
+        z.object({
+          cottageId: z.number().int().positive(),
+          limit: z.number().int().min(1).max(12).optional(),
+        }),
+      )
+      .query(({ input }) => findSimilarCottages(input.cottageId, input.limit ?? 6)),
+
+    landing: publicQuery
+      .input(
+        z.object({
+          slug: z.string().trim().min(1).max(128),
+          limit: z.number().int().min(1).max(48).optional(),
+          offset: z.number().int().min(0).optional(),
+        }),
+      )
+      .query(async ({ input }) => {
+        const data = await findLandingData(input.slug, input.limit ?? 24, input.offset ?? 0);
+        if (!data) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Подборка не найдена" });
+        }
+        return data;
+      }),
+
+    landings: publicQuery.query(() => listAvailableLandings()),
+
     featured: publicQuery
       .input(z.object({ limit: z.number().optional() }).optional())
       .query(({ input }) => findFeaturedCottages(input?.limit ?? 6)),
 
     districts: publicQuery.query(() => findDistricts()),
+  }),
+
+  reviews: createRouter({
+    list: publicQuery
+      .input(
+        z.object({
+          cottageId: z.number().int().positive().optional(),
+          agencyOnly: z.boolean().optional(),
+          limit: z.number().int().min(1).max(100).optional(),
+        }),
+      )
+      .query(({ input }) => listReviews(input)),
+
+    adminCreate: protectedProcedure
+      .input(
+        z.object({
+          cottageId: z.number().int().positive().nullable().optional(),
+          author: z.string().trim().min(1).max(128),
+          rating: z.number().int().min(1).max(5).nullable().optional(),
+          text: z.string().trim().min(1).max(5000),
+          source: z.string().trim().min(1).max(64),
+          sourceUrl: z.string().trim().url().max(1024).nullable().optional(),
+          publishedAt: z.date(),
+        }),
+      )
+      .mutation(({ input }) => createReview(input)),
+
+    adminDelete: protectedProcedure
+      .input(z.object({ id: z.number().int().positive() }))
+      .mutation(({ input }) => deleteReview(input.id)),
   }),
 
   leads: createRouter({
@@ -129,6 +220,10 @@ export const appRouter = createRouter({
           checkOut: z.date().optional(),
           guests: z.number().int().min(1).max(100).optional(),
           message: z.string().trim().max(2000).optional(),
+          consent: z.literal(true, {
+            error: "Необходимо согласие на обработку персональных данных",
+          }),
+          source: z.string().trim().max(64).optional(),
           // Honeypot: люди не заполняют это поле (скрыто), боты заполняют.
           website: z.string().optional(),
         }),
@@ -153,40 +248,7 @@ export const appRouter = createRouter({
           });
         }
 
-        const db = getDb();
-        let propertyTitle: string | null = null;
-        if (input.cottageId != null) {
-          const [c] = await db
-            .select({ title: cottages.title })
-            .from(cottages)
-            .where(eq(cottages.id, input.cottageId));
-          propertyTitle = c?.title ?? null;
-        }
-
-        await db.insert(leads).values({
-          name: input.name,
-          phone: input.phone,
-          cottageId: input.cottageId ?? null,
-          checkIn: input.checkIn ?? null,
-          checkOut: input.checkOut ?? null,
-          guests: input.guests ?? null,
-          message: input.message ?? null,
-        });
-
-        // Telegram — best effort: заявка уже в БД, сбой уведомления не должен
-        // выглядеть для клиента как сбой отправки формы
-        await sendTelegramLead({
-          propertyTitle,
-          propertyId: input.cottageId ?? null,
-          name: input.name,
-          phone: input.phone,
-          checkIn: input.checkIn ?? null,
-          checkOut: input.checkOut ?? null,
-          guests: input.guests ?? null,
-          message: input.message ?? null,
-        });
-
-        return { ok: true };
+        return createLeadWithConsent(input, ip);
       }),
   }),
 
@@ -447,6 +509,7 @@ export const appRouter = createRouter({
           .update(cottages)
           .set({ status: input.status })
           .where(eq(cottages.id, input.id));
+        invalidateLandingIndex();
         return { ok: true };
       }),
 
@@ -477,6 +540,13 @@ export const appRouter = createRouter({
           address: z.string().optional(),
           district: z.string().optional(),
           description: z.string().optional(),
+          seoLead: z.string().max(2000).nullable().optional(),
+          locality: z.string().max(128).nullable().optional(),
+          nearWater: z.boolean().optional(),
+          partyFriendly: z.boolean().optional(),
+          kidsFriendly: z.boolean().optional(),
+          weddingFriendly: z.boolean().optional(),
+          gatedCommunity: z.boolean().optional(),
           totalArea: z.number().nullable().optional(),
           bedrooms: z.number().nullable().optional(),
           beds: z.number().nullable().optional(),
@@ -496,17 +566,50 @@ export const appRouter = createRouter({
         if (input.token !== ADMIN_TOKEN) throw new Error("Нет доступа");
         const db = getDb();
 
-        // Синхронизируем булевы флаги фильтров с выбранными развлечениями
         const a = input.amenities;
         const has = (...keys: string[]) => a.some((x) => keys.includes(x));
+        const description = cleanImportedDescription(input.description);
+        const locality = input.locality ?? extractLocality(input.address, input.district);
+        const hasBanya = has("Баня");
+        const hasPool = has("Бассейн крытый", "Бассейн уличный");
+        const detected = detectCottageTags({
+          title: input.title,
+          description,
+          address: input.address ?? null,
+          amenities: a.join(", "),
+          beds: input.beds ?? null,
+          hasBanya,
+          hasPool,
+        });
+
+        const [existing] = await db
+          .select({ slug: cottages.slug })
+          .from(cottages)
+          .where(eq(cottages.id, input.id));
+        if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Объект не найден" });
 
         await db
           .update(cottages)
           .set({
             title: input.title,
+            slug:
+              existing.slug ??
+              buildCottageSlug({
+                id: input.id,
+                title: input.title,
+                district: input.district ?? null,
+                locality,
+              }),
             address: input.address,
             district: input.district,
-            description: input.description,
+            locality,
+            description,
+            seoLead: input.seoLead?.trim() || null,
+            nearWater: input.nearWater ?? detected.nearWater,
+            partyFriendly: input.partyFriendly ?? detected.partyFriendly,
+            kidsFriendly: input.kidsFriendly ?? detected.kidsFriendly,
+            weddingFriendly: input.weddingFriendly ?? detected.weddingFriendly,
+            gatedCommunity: input.gatedCommunity ?? detected.gatedCommunity,
             totalArea: input.totalArea ?? null,
             bedrooms: input.bedrooms ?? null,
             beds: input.beds ?? null,
@@ -518,15 +621,17 @@ export const appRouter = createRouter({
             priceNewyear: input.priceNewyear ?? null,
             deposit: input.deposit ?? null,
             amenities: input.amenities.join(", "),
-            hasBanya: has("Баня"),
+            hasBanya,
             hasSauna: has("Сауна"),
-            hasPool: has("Бассейн крытый", "Бассейн уличный"),
+            hasPool,
             hasKupel: has("Купель горячая", "Купель холодная"),
             hasBilliard: has("Бильярд"),
+            hasBbq: has("Мангальная зона", "Мангал/барбекю", "Барбекю"),
             videoUrl: input.videoUrl !== undefined ? input.videoUrl || null : undefined,
             status: input.status ?? "active",
           })
           .where(eq(cottages.id, input.id));
+        invalidateLandingIndex();
         return { ok: true };
       }),
 
@@ -538,6 +643,13 @@ export const appRouter = createRouter({
           address: z.string().optional(),
           district: z.string().optional(),
           description: z.string().optional(),
+          seoLead: z.string().max(2000).nullable().optional(),
+          locality: z.string().max(128).nullable().optional(),
+          nearWater: z.boolean().optional(),
+          partyFriendly: z.boolean().optional(),
+          kidsFriendly: z.boolean().optional(),
+          weddingFriendly: z.boolean().optional(),
+          gatedCommunity: z.boolean().optional(),
           totalArea: z.number().nullable().optional(),
           bedrooms: z.number().nullable().optional(),
           beds: z.number().nullable().optional(),
@@ -559,13 +671,33 @@ export const appRouter = createRouter({
         const a = input.amenities;
         const has = (...keys: string[]) => a.some((x) => keys.includes(x));
         const externalId = `manual-${Date.now()}`;
+        const description = cleanImportedDescription(input.description);
+        const locality = input.locality ?? extractLocality(input.address, input.district);
+        const hasBanya = has("Баня");
+        const hasPool = has("Бассейн крытый", "Бассейн уличный");
+        const detected = detectCottageTags({
+          title: input.title,
+          description,
+          address: input.address ?? null,
+          amenities: a.join(", "),
+          beds: input.beds ?? null,
+          hasBanya,
+          hasPool,
+        });
 
         const [result] = await db.insert(cottages).values({
           externalId,
           title: input.title,
           address: input.address ?? "",
           district: input.district ?? "Ленинградская область",
-          description: input.description ?? "",
+          locality,
+          description,
+          seoLead: input.seoLead?.trim() || null,
+          nearWater: input.nearWater ?? detected.nearWater,
+          partyFriendly: input.partyFriendly ?? detected.partyFriendly,
+          kidsFriendly: input.kidsFriendly ?? detected.kidsFriendly,
+          weddingFriendly: input.weddingFriendly ?? detected.weddingFriendly,
+          gatedCommunity: input.gatedCommunity ?? detected.gatedCommunity,
           totalArea: input.totalArea ?? null,
           bedrooms: input.bedrooms ?? null,
           beds: input.beds ?? null,
@@ -577,15 +709,25 @@ export const appRouter = createRouter({
           priceNewyear: input.priceNewyear ?? null,
           deposit: input.deposit ?? null,
           amenities: input.amenities.join(", "),
-          hasBanya: has("Баня"),
+          hasBanya,
           hasSauna: has("Сауна"),
-          hasPool: has("Бассейн крытый", "Бассейн уличный"),
+          hasPool,
           hasKupel: has("Купель горячая", "Купель холодная"),
           hasBilliard: has("Бильярд"),
+          hasBbq: has("Мангальная зона", "Мангал/барбекю", "Барбекю"),
           videoUrl: input.videoUrl || null,
           status: input.status ?? "active",
         });
-        return { ok: true, id: Number(result.insertId) };
+        const id = Number(result.insertId);
+        const slug = buildCottageSlug({
+          id,
+          title: input.title,
+          district: input.district ?? "Ленинградская область",
+          locality,
+        });
+        await db.update(cottages).set({ slug }).where(eq(cottages.id, id));
+        invalidateLandingIndex();
+        return { ok: true, id };
       }),
 
     uploadPhoto: publicQuery
@@ -608,22 +750,45 @@ export const appRouter = createRouter({
         const bytes = Uint8Array.from(
           Buffer.from(input.contentBase64, "base64"),
         );
+        assertValidImageBytes(bytes);
         const saved = await fileStorage.uploadFile({
           fileContent: bytes,
           fileName: `cottages/${input.cottageId}/${input.name}`,
           contentType: input.contentType,
         });
+
+        let webKey: string | null = null;
+        let thumbKey: string | null = null;
+        const variants = await buildWebpVariants(bytes, saved.key);
+        if (variants) {
+          const [webSaved, thumbSaved] = await Promise.all([
+            fileStorage.uploadFile({
+              fileContent: variants.web.bytes,
+              fileName: variants.web.key,
+              contentType: "image/webp",
+            }),
+            fileStorage.uploadFile({
+              fileContent: variants.thumb.bytes,
+              fileName: variants.thumb.key,
+              contentType: "image/webp",
+            }),
+          ]);
+          webKey = webSaved.key;
+          thumbKey = thumbSaved.key;
+        }
+
         const [maxRow] = await db
           .select({ m: sql<number>`coalesce(max(${cottagePhotos.sortOrder}), -1)` })
           .from(cottagePhotos)
           .where(eq(cottagePhotos.cottageId, input.cottageId));
-        // храним ключ хранилища, а не presigned URL (URL живёт ~10 минут)
         await db.insert(cottagePhotos).values({
           cottageId: input.cottageId,
           url: `storage://${saved.key}`,
+          webKey: webKey ? `storage://${webKey}` : null,
+          thumbKey: thumbKey ? `storage://${thumbKey}` : null,
           sortOrder: Number(maxRow?.m ?? -1) + 1,
         });
-        const url = (await fileStorage.getPresignedUrl({ key: saved.key })).url;
+        const url = (await fileStorage.getPresignedUrl({ key: webKey ?? saved.key })).url;
         return { ok: true, url };
       }),
 
@@ -632,9 +797,18 @@ export const appRouter = createRouter({
       .mutation(async ({ input }) => {
         if (input.token !== ADMIN_TOKEN) throw new Error("Нет доступа");
         const db = getDb();
-        await db
-          .delete(cottagePhotos)
+        const [photo] = await db
+          .select()
+          .from(cottagePhotos)
           .where(eq(cottagePhotos.id, input.photoId));
+        if (!photo) throw new TRPCError({ code: "NOT_FOUND", message: "Фото не найдено" });
+
+        await db.delete(cottagePhotos).where(eq(cottagePhotos.id, input.photoId));
+        for (const ref of [photo.url, photo.webKey, photo.thumbKey]) {
+          if (ref?.startsWith("storage://")) {
+            await fileStorage.deleteFile({ fileKey: ref.slice(10) }).catch(() => undefined);
+          }
+        }
         return { ok: true };
       }),
 

@@ -1,15 +1,16 @@
 import { LeadForm } from "@/components/LeadForm";
 import { PhoneContact } from "@/components/PhoneContact";
-import { usePageMeta } from "@/hooks/usePageMeta";
+import { PageMeta } from "@/components/PageMeta";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
 
 export default function Contacts() {
-  usePageMeta(
-    "Контакты — Города Мира | Аренда коттеджей в СПб и Ленобласти",
-    "Телефон, мессенджеры и форма заявки агентства «Города Мира». Подберём коттедж для праздника за 15 минут, на связи 24/7.",
-  );
   return (
     <div className="min-h-screen pt-20">
+      <PageMeta
+        title="Контакты — Города Мира | Аренда коттеджей в СПб и Ленобласти"
+        description="Телефон +7 (911) 118-62-27, мессенджеры и форма заявки агентства «Города Мира». Подберём коттедж посуточно в СПб и Ленобласти за 15 минут, на связи 24/7."
+        path="/contacts"
+      />
       <div className="bg-[#141414] py-20">
         <div className="container-site text-center">
           <p className="text-xs uppercase tracking-[0.3em] text-[#45c1af]">

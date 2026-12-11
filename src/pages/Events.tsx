@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { LeadForm } from "@/components/LeadForm";
-import { usePageMeta } from "@/hooks/usePageMeta";
+import { PageMeta } from "@/components/PageMeta";
 import {
   Heart,
   Cake,
@@ -260,13 +260,13 @@ const DISH_ALTS: Record<string, string> = {
 export default function Events() {
   const [activeMenu, setActiveMenu] = useState(0);
   const menu = MENU_VARIANTS[activeMenu];
-  usePageMeta(
-    "Мероприятия и банкетная служба за городом — Города Мира",
-    "Свадьбы, юбилеи, корпоративы в загородных коттеджах. Банкетное меню от 4 800 ₽/персона: холодные закуски, салаты, горячее, обслуживание под ключ.",
-  );
-
   return (
     <div className="min-h-screen pt-20">
+      <PageMeta
+        title="Мероприятия и банкетная служба за городом — Города Мира"
+        description="Свадьбы, юбилеи, корпоративы в загородных коттеджах Ленобласти. Банкетное меню от 4 800 ₽/персона: холодные закуски, салаты, горячее, обслуживание под ключ."
+        path="/events"
+      />
       <div className="bg-[#141414] py-20">
         <div className="container-site text-center">
           <p className="text-xs uppercase tracking-[0.3em] text-[#45c1af]">

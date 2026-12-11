@@ -11,6 +11,7 @@ export const AMENITY_OPTIONS = [
   "Купель горячая",
   "Купель холодная",
   "Бильярд",
+  "Мангальная зона",
   "Настольный теннис",
   "Караоке",
   "Настольные игры",
@@ -36,12 +37,31 @@ interface CottageEditData {
   amenities: string | null;
   videoUrl: string | null;
   status: string;
+  seoLead?: string | null;
+  locality?: string | null;
+  nearWater?: boolean;
+  partyFriendly?: boolean;
+  kidsFriendly?: boolean;
+  weddingFriendly?: boolean;
+  gatedCommunity?: boolean;
 }
+
+type SeoTagKey = "nearWater" | "partyFriendly" | "kidsFriendly" | "weddingFriendly" | "gatedCommunity";
+
+const SEO_TAG_LABELS: { key: SeoTagKey; label: string }[] = [
+  { key: "nearWater", label: "На берегу озера / у воды" },
+  { key: "partyFriendly", label: "Для шумной компании" },
+  { key: "kidsFriendly", label: "С детьми" },
+  { key: "weddingFriendly", label: "Для свадьбы" },
+  { key: "gatedCommunity", label: "Коттеджный посёлок" },
+];
 
 const EMPTY_FORM = {
   title: "",
   address: "",
   district: "",
+  locality: "",
+  seoLead: "",
   description: "",
   totalArea: "",
   bedrooms: "",
@@ -75,6 +95,8 @@ export function CottageEditForm({
           title: cottage.title,
           address: cottage.address ?? "",
           district: cottage.district ?? "",
+          locality: cottage.locality ?? "",
+          seoLead: cottage.seoLead ?? "",
           description: cottage.description ?? "",
           totalArea: cottage.totalArea?.toString() ?? "",
           bedrooms: cottage.bedrooms?.toString() ?? "",
@@ -96,6 +118,13 @@ export function CottageEditForm({
       ? cottage.amenities.split(",").map((s) => s.trim())
       : [],
   );
+  const [seoTags, setSeoTags] = useState<Record<SeoTagKey, boolean>>({
+    nearWater: cottage?.nearWater ?? false,
+    partyFriendly: cottage?.partyFriendly ?? false,
+    kidsFriendly: cottage?.kidsFriendly ?? false,
+    weddingFriendly: cottage?.weddingFriendly ?? false,
+    gatedCommunity: cottage?.gatedCommunity ?? false,
+  });
   const [saved, setSaved] = useState(false);
   const [uploading, setUploading] = useState(0);
   // Фото, выбранные ДО создания объекта: грузим сразу после createCottage
@@ -243,6 +272,9 @@ export function CottageEditForm({
       title: form.title,
       address: form.address,
       district: form.district,
+      locality: form.locality || null,
+      seoLead: form.seoLead || null,
+      ...seoTags,
       description: form.description,
       totalArea: num(form.totalArea),
       bedrooms: num(form.bedrooms),
@@ -361,6 +393,17 @@ export function CottageEditForm({
                   <input
                     value={form.district}
                     onChange={set("district")}
+                    className="w-full border border-[#d8dcd9] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#1f7567]"
+                  />
+                </label>
+                <label className="block sm:col-span-2">
+                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#1f1f1f]/50">
+                    Населённый пункт (для посадочных: Сосново, Рощино, Токсово…)
+                  </span>
+                  <input
+                    value={form.locality}
+                    onChange={set("locality")}
+                    placeholder="Определяется автоматически из адреса"
                     className="w-full border border-[#d8dcd9] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#1f7567]"
                   />
                 </label>
@@ -622,11 +665,52 @@ export function CottageEditForm({
             </div>
           </section>
 
+          {/* SEO-теги посадочных */}
+          <section>
+            <h3 className="mb-1 font-display text-lg font-bold text-[#1f1f1f]">
+              Теги посадочных страниц
+            </h3>
+            <p className="mb-4 text-xs text-[#1f1f1f]/50">
+              Определяют попадание объекта в тематические подборки (/cottages-…)
+            </p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {SEO_TAG_LABELS.map(({ key, label }) => {
+                const active = seoTags[key];
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setSeoTags((s) => ({ ...s, [key]: !s[key] }))}
+                    className={`border px-3 py-2.5 text-left text-sm transition-colors ${
+                      active
+                        ? "border-[#1f7567] bg-[#1f7567] text-white"
+                        : "border-[#d8dcd9] bg-white text-[#1f1f1f]/70 hover:border-[#1f7567]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           {/* Описание */}
           <section>
             <h3 className="mb-4 font-display text-lg font-bold text-[#1f1f1f]">
               Описание
             </h3>
+            <label className="mb-4 block">
+              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#1f1f1f]/50">
+                Уникальный SEO-лид (первый абзац для топ-объектов)
+              </span>
+              <textarea
+                value={form.seoLead}
+                onChange={set("seoLead")}
+                rows={3}
+                className="w-full border border-[#d8dcd9] bg-white px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-[#1f7567]"
+                placeholder="1–2 уникальных предложения о главной особенности дома, виде и расстоянии до СПб"
+              />
+            </label>
             <textarea
               value={form.description}
               onChange={set("description")}

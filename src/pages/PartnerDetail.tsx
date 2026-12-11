@@ -29,7 +29,10 @@ import {
 import { trpc } from "@/providers/trpc";
 import { LeadForm } from "@/components/LeadForm";
 import { VideoEmbed } from "@/components/VideoEmbed";
-import { usePageMeta } from "@/hooks/usePageMeta";
+import { PageMeta } from "@/components/PageMeta";
+import { SITE_URL } from "@contracts/site";
+import { safeJsonLd } from "@contracts/cottage-seo";
+import NotFound from "./NotFound";
 
 const ICONS: Record<string, LucideIcon> = {
   heart: Heart,
@@ -123,11 +126,6 @@ export default function PartnerDetail() {
   const [activeMenu, setActiveMenu] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  usePageMeta(
-    partner?.metaTitle ?? "Площадки для мероприятий и банкетов | Города Мира",
-    partner?.metaDescription ?? ""
-  );
-
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center pt-20">
@@ -137,14 +135,7 @@ export default function PartnerDetail() {
   }
 
   if (!partner) {
-    return (
-      <div className="container-site min-h-screen py-32 text-center">
-        <h1 className="font-display text-3xl">Площадка не найдена</h1>
-        <Link to="/partners" className="btn-brand mt-8">
-          Все партнёры
-        </Link>
-      </div>
-    );
+    return <NotFound />;
   }
 
   const content = partner.content;
@@ -154,10 +145,11 @@ export default function PartnerDetail() {
     "@type": "EventVenue",
     name: `Загородный комплекс «${partner.name}»`,
     description: partner.metaDescription,
-    url: `${typeof window !== "undefined" ? window.location.origin : ""}/partners/${partner.slug}`,
-    image: [partner.heroImage],
+    url: `${SITE_URL}/partners/${partner.slug}`,
+    image: [partner.heroImage.startsWith("http") ? partner.heroImage : `${SITE_URL}${partner.heroImage}`],
     address: {
       "@type": "PostalAddress",
+      addressLocality: partner.location,
       addressRegion: "Ленинградская область",
       addressCountry: "RU",
     },
@@ -165,7 +157,13 @@ export default function PartnerDetail() {
 
   return (
     <div className="min-h-screen pt-20">
-      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      <PageMeta
+        title={partner.metaTitle || `Площадка «${partner.name}» для мероприятий | Города Мира`}
+        description={partner.metaDescription || partner.excerpt}
+        path={`/partners/${partner.slug}`}
+        image={partner.heroImage}
+      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
 
       {/* Hero */}
       <section className="relative flex min-h-[82vh] items-end overflow-hidden">

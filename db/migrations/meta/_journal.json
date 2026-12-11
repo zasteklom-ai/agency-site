@@ -29,6 +29,20 @@
       "when": 1794945169423,
       "tag": "0003_glorious_frightful_four",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1796897184445,
+      "tag": "0004_clean_unicorn",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1796898133471,
+      "tag": "0005_yummy_the_hand",
+      "breakpoints": true
     }
   ]
 }

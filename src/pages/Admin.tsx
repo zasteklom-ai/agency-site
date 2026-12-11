@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { trpc } from "@/providers/trpc";
-import { formatPrice } from "@/components/CottageCard";
+import { formatPrice } from "@/lib/format";
 import { CottageEditForm } from "@/components/CottageEditForm";
 import { FeedImportDialog } from "@/components/FeedImportDialog";
 

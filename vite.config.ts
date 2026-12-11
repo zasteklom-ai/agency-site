@@ -29,6 +29,15 @@ export default defineConfig({
   envDir: path.resolve(__dirname),
   build: {
     outDir: path.resolve(__dirname, "dist/public"),
-    emptyOutDir: false,
+    emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (/node_modules\/(react|react-dom|react-router|scheduler)(\/|$)/.test(id)) {
+            return "react-vendor";
+          }
+        },
+      },
+    },
   },
 });

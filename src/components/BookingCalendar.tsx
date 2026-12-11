@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ru } from "date-fns/locale";
 import { trpc } from "@/providers/trpc";
+import { reachGoal } from "@/lib/metrika";
 import { LeadForm } from "@/components/LeadForm";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -126,6 +127,8 @@ export function BookingCalendar({
       );
       return;
     }
+    reachGoal("calendar_range_selected", { cottageId, nights });
+    reachGoal("booking_dialog_open", { cottageId });
     setRequest({ checkIn, checkOut });
   };
 

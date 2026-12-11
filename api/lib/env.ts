@@ -21,8 +21,13 @@ export const env = {
     process.env.ADMIN_PROPERTY_URL_TEMPLATE ?? "",
 };
 
-// Абсолютный URL сайта: из env, иначе — origin текущего запроса.
+import { SITE_URL } from "@contracts/site";
+
+// Абсолютный URL сайта: из env, для локальной разработки — origin запроса,
+// на проде — канонический SITE_URL (даже если за прокси пришёл http://).
 export function resolveSiteUrl(req: Request): string {
   if (env.siteUrl) return env.siteUrl;
-  return new URL(req.url).origin;
+  const url = new URL(req.url);
+  if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return url.origin;
+  return SITE_URL;
 }

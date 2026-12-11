@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && esbuild api/boot.ts --platform=node --bundle --format=esm --outdir=dist --external:@resvg/resvg-js --banner:js=\"import { createRequire as __gmCreateRequire } from 'module';const require = __gmCreateRequire(import.meta.url);\"",
+    "build": "vite build && esbuild api/boot.ts --platform=node --bundle --format=esm --jsx=automatic --outdir=dist --external:@resvg/resvg-js --banner:js=\"import { createRequire as __gmCreateRequire } from 'module';const require = __gmCreateRequire(import.meta.url);\"",
     "lint": "eslint .",
     "preview": "vite preview",
     "start": "NODE_ENV=production node dist/boot.js",
@@ -16,7 +16,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:seed": "npx tsx db/seed-local.ts",
-    "db:seed-partners": "npx tsx db/seed-partners.ts"
+    "db:seed-partners": "npx tsx db/seed-partners.ts",
+    "db:backfill-seo": "tsx db/backfill-seo.ts"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "2.0.78",
@@ -73,7 +74,6 @@
     "react": "^19.2.0",
     "react-day-picker": "^9.13.0",
     "react-dom": "^19.2.0",
-    "react-helmet-async": "^3.1.0",
     "react-hook-form": "^7.70.0",
     "react-imask": "^7.6.1",
     "react-resizable-panels": "^4.2.2",

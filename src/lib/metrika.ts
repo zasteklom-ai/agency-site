@@ -1,37 +1,78 @@
-// Яндекс.Метрика: подключение счётчика, SPA-хиты и цели для рекламы.
-// Счётчик активируется, когда в src/config.ts указан YANDEX_METRIKA_ID.
 import { YANDEX_METRIKA_ID } from "@/config";
 
 declare global {
   interface Window {
     ym?: (id: number, action: string, ...args: unknown[]) => void;
+    __SSR_STATE__?: unknown;
   }
 }
 
+export type MetrikaGoal =
+  | "form_start"
+  | "form_submit"
+  | "lead_submit"
+  | "phone_click"
+  | "messenger_click"
+  | "contact_telegram"
+  | "contact_max"
+  | "contact_whatsapp"
+  | "contact_call"
+  | "calendar_range_selected"
+  | "booking_dialog_open"
+  | "similar_cottage_click";
+
+const CONSENT_KEY = "gm_metrika_consent";
 let initialized = false;
+let enabled = false;
+
+export function getMetrikaConsent(): "accepted" | "declined" | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const v = localStorage.getItem(CONSENT_KEY);
+    return v === "accepted" || v === "declined" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setMetrikaConsent(value: "accepted" | "declined") {
+  try {
+    localStorage.setItem(CONSENT_KEY, value);
+  } catch {
+    // Приватный режим браузера может запрещать localStorage — просто не запоминаем выбор.
+  }
+  if (value === "accepted") {
+    initMetrika();
+  } else {
+    enabled = false;
+  }
+}
 
 export function initMetrika() {
-  if (initialized || !YANDEX_METRIKA_ID) return;
-  initialized = true;
+  if (typeof window === "undefined" || initialized || !YANDEX_METRIKA_ID) return;
+  if (getMetrikaConsent() !== "accepted") return;
 
+  initialized = true;
+  enabled = true;
   const id = YANDEX_METRIKA_ID;
 
-  // Официальный сниппет Метрики (webvisor, карта кликов, точный показатель отказов)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const w = window as any;
-  w.ym =
-    w.ym ||
-    function (...args: unknown[]) {
-      (w.ym.a = w.ym.a || []).push(args);
-    };
-  w.ym.l = Date.now();
-  if (!w.csrfu) {
-    const k = document.createElement("script");
-    k.async = true;
-    k.src = "https://mc.yandex.ru/metrika/tag.js";
-    const first = document.getElementsByTagName("script")[0];
-    first?.parentNode?.insertBefore(k, first);
-  }
+  const w = window as Window & { ym?: unknown; csrfu?: unknown };
+  // Очередь вызовов до загрузки tag.js — официальный сниппет Метрики.
+  const queue: unknown[][] = [];
+  const stub = (...args: unknown[]) => {
+    queue.push(args);
+  };
+  (stub as unknown as { a: unknown[][] }).a = queue;
+  w.ym = stub;
+  (w as Window & { ym: { l?: number } }).ym.l = Date.now();
+
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://mc.yandex.ru/metrika/tag.js";
+  script.onload = () => {
+    // После загрузки официальный tag.js сам подменяет window.ym и разбирает очередь.
+  };
+  document.head.appendChild(script);
 
   window.ym?.(id, "init", {
     clickmap: true,
@@ -39,24 +80,14 @@ export function initMetrika() {
     accurateTrackBounce: true,
     webvisor: true,
   });
-
-  // noscript-фолбэк для посетителей без JS
-  const ns = document.createElement("noscript");
-  ns.innerHTML = `<div><img src="https://mc.yandex.ru/watch/${id}" style="position:absolute;left:-9999px" alt="" /></div>`;
-  document.body.appendChild(ns);
 }
 
-/** Хит просмотра страницы (для SPA-навигации) */
 export function metrikaHit(url: string, title?: string) {
-  if (!YANDEX_METRIKA_ID || !window.ym) return;
+  if (!enabled || !YANDEX_METRIKA_ID || !window.ym) return;
   window.ym(YANDEX_METRIKA_ID, "hit", url, { title });
 }
 
-/** Достижение цели (заявка, звонок, клик по мессенджеру и т.д.) */
-export function reachGoal(
-  goal: string,
-  params?: Record<string, unknown>,
-) {
-  if (!YANDEX_METRIKA_ID || !window.ym) return;
+export function reachGoal(goal: MetrikaGoal, params?: Record<string, unknown>) {
+  if (!enabled || !YANDEX_METRIKA_ID || !window.ym) return;
   window.ym(YANDEX_METRIKA_ID, "reachGoal", goal, params);
 }

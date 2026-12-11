@@ -12,6 +12,13 @@ import {
   type FeedError,
   type FeedOffer,
 } from "./xml-feed";
+import {
+  buildCottageSlug,
+  cleanImportedDescription,
+  detectCottageTags,
+  extractLocality,
+} from "@contracts/cottage-seo";
+import { invalidateLandingIndex } from "../queries/cottages";
 
 // Импорт объектов из XML-фида. Связь с БД — по externalId (= internal-id
 // фида): существующие обновляются полностью, новые создаются active.
@@ -112,11 +119,23 @@ function cottageSet(
   o: FeedOffer,
 ): Partial<typeof cottages.$inferInsert> {
   const flags = amenityFlags(o.amenities);
+  const description = cleanImportedDescription(o.description);
+  const locality = extractLocality(o.address, o.district);
+  const tags = detectCottageTags({
+    title: o.title,
+    description,
+    address: o.address,
+    amenities: o.amenities.join(", ") || null,
+    beds: o.beds,
+    hasBanya: flags.hasBanya,
+    hasPool: flags.hasPool,
+  });
   const all: Partial<typeof cottages.$inferInsert> = {
     title: o.title,
-    description: o.description,
+    description,
     address: o.address,
     district: o.district,
+    locality,
     lat: o.lat,
     lng: o.lng,
     bedrooms: o.bedrooms,
@@ -126,6 +145,7 @@ function cottageSet(
     price: o.price,
     amenities: o.amenities.length > 0 ? o.amenities.join(", ") : null,
     ...(o.amenities.length > 0 ? flags : {}),
+    ...tags,
   };
   // На update затираем только поля, реально присутствующие в фиде:
   // у CRM-фида нет beds/цен по дням недели/депозита — ручные данные сайта
@@ -366,6 +386,19 @@ async function importOffer(
 
   let cottageId: number;
   if (existingId != null) {
+    const [current] = await db
+      .select({ slug: cottages.slug })
+      .from(cottages)
+      .where(eq(cottages.id, existingId));
+    const locality = set.locality ?? null;
+    if (!current?.slug) {
+      set.slug = buildCottageSlug({
+        id: existingId,
+        title: offer.title,
+        district: offer.district,
+        locality,
+      });
+    }
     await db.update(cottages).set(set).where(eq(cottages.id, existingId));
     cottageId = existingId;
     result.updated++;
@@ -379,9 +412,17 @@ async function importOffer(
       status: "active",
     });
     cottageId = Number(r.insertId);
+    const slug = buildCottageSlug({
+      id: cottageId,
+      title: offer.title,
+      district: offer.district,
+      locality: set.locality ?? null,
+    });
+    await db.update(cottages).set({ slug }).where(eq(cottages.id, cottageId));
     idByExternalId.set(offer.externalId, cottageId);
     result.created++;
   }
+  invalidateLandingIndex();
 
   await syncPhotos(cottageId, offer, result, opts);
 }

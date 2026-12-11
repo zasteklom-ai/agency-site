@@ -80,6 +80,18 @@ app.post(
   handleClientLog,
 );
 
+app.get("/healthz", (c) => c.json({ ok: true }));
+app.get("/readyz", async (c) => {
+  try {
+    const { getDb } = await import("./queries/connection");
+    const { sql } = await import("drizzle-orm");
+    await getDb().execute(sql`SELECT 1`);
+    return c.json({ ok: true, db: "up" });
+  } catch {
+    return c.json({ ok: false, db: "down" }, 503);
+  }
+});
+
 // iCal-экспорт для Авито/ЦИАН: plain HTTP GET, НЕ tRPC (краулеры не шлют JSON).
 app.route("/api/ical", icalRoutes);
 // Динамические sitemap.xml / robots.txt и генератор OG-картинок.

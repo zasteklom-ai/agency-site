@@ -1,23 +1,28 @@
 import "@/lib/logger";
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router'
-import { HelmetProvider } from 'react-helmet-async'
-import './index.css'
-import { TRPCProvider } from "@/providers/trpc"
-import { initMetrika } from "@/lib/metrika"
-import App from './App.tsx'
+import { StrictMode } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router";
+import superjson from "superjson";
+import type { DehydratedState } from "@tanstack/react-query";
+import "./index.css";
+import { TRPCProvider } from "@/providers/trpc";
+import { initMetrika } from "@/lib/metrika";
+import App from "./App.tsx";
 
-initMetrika()
+initMetrika();
 
-createRoot(document.getElementById('root')!).render(
+const container = document.getElementById("root")!;
+const dehydratedState = window.__SSR_STATE__
+  ? (superjson.deserialize(window.__SSR_STATE__ as Parameters<typeof superjson.deserialize>[0]) as DehydratedState)
+  : undefined;
+
+hydrateRoot(
+  container,
   <StrictMode>
     <BrowserRouter>
-      <HelmetProvider>
-        <TRPCProvider>
-          <App />
-        </TRPCProvider>
-      </HelmetProvider>
+      <TRPCProvider dehydratedState={dehydratedState}>
+        <App />
+      </TRPCProvider>
     </BrowserRouter>
   </StrictMode>,
-)
+);

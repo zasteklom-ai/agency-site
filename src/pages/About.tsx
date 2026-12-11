@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { Home, Users, Award, ShieldCheck, Send, BadgeCheck, Star } from "lucide-react";
-import { usePageMeta } from "@/hooks/usePageMeta";
+import { PageMeta } from "@/components/PageMeta";
 import { SOCIAL, REVIEW_LINKS } from "@/config";
 
 function VkIcon({ size = 18 }: { size?: number }) {
@@ -42,12 +42,13 @@ const PRINCIPLES = [
 ];
 
 export default function About() {
-  usePageMeta(
-    "О компании Города Мира — агентство посуточной аренды коттеджей в СПб",
-    "7 лет на рынке загородной аренды, 290+ проверенных коттеджей, 5000+ праздников. Официальный договор, сопровождение 24/7, высший уровень сервиса.",
-  );
   return (
     <div className="min-h-screen pt-20">
+      <PageMeta
+        title="О компании Города Мира — агентство посуточной аренды коттеджей в СПб"
+        description="7 лет на рынке загородной аренды, 290+ проверенных коттеджей, 5000+ праздников. Официальный договор, сопровождение 24/7, высший уровень сервиса."
+        path="/about"
+      />
       <div className="bg-[#141414] py-20">
         <div className="container-site text-center">
           <p className="text-xs uppercase tracking-[0.3em] text-[#45c1af]">

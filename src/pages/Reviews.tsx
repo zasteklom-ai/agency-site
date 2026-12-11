@@ -5,10 +5,12 @@ import {
   Award,
   Quote,
 } from "lucide-react";
+import { Star, ExternalLink as ExternalIcon } from "lucide-react";
 import { LeadForm } from "@/components/LeadForm";
 import { GuestReviewsCarousel } from "@/components/GuestReviewsCarousel";
-import { usePageMeta } from "@/hooks/usePageMeta";
-import { SOCIAL } from "@/config";
+import { PageMeta } from "@/components/PageMeta";
+import { trpc } from "@/providers/trpc";
+import { SOCIAL, SITE_URL } from "@/config";
 
 const SERVICE_AWARDS = [
   {
@@ -24,12 +26,46 @@ const SERVICE_AWARDS = [
 ];
 
 export default function Reviews() {
-  usePageMeta(
-    "Отзывы об агентстве Города Мира — высший уровень сервиса на ЦИАН и Авито",
-    "Отзывы гостей об аренде коттеджей и банкетах от агентства «Города Мира». Суперагент ЦИАН, высший уровень сервиса Авито.",
-  );
+  const { data } = trpc.reviews.list.useQuery({ agencyOnly: true, limit: 50 }, { staleTime: 5 * 60_000 });
+
+  const reviewSchema =
+    data && data.items.length > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "RealEstateAgent",
+          "@id": `${SITE_URL}/#agency`,
+          name: "Города Мира",
+          url: SITE_URL,
+          ...(data.aggregate
+            ? {
+                aggregateRating: {
+                  "@type": "AggregateRating",
+                  ratingValue: data.aggregate.rating,
+                  reviewCount: data.aggregate.count,
+                  bestRating: 5,
+                },
+              }
+            : {}),
+          review: data.items.slice(0, 10).map((r) => ({
+            "@type": "Review",
+            author: { "@type": "Person", name: r.author },
+            datePublished: r.publishedAt.toISOString().slice(0, 10),
+            reviewBody: r.text,
+            ...(r.rating != null
+              ? { reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5 } }
+              : {}),
+          })),
+        }
+      : undefined;
+
   return (
     <div className="min-h-screen pt-20">
+      <PageMeta
+        title="Отзывы об агентстве Города Мира — аренда коттеджей в СПб и ЛО"
+        description="Реальные отзывы гостей об аренде коттеджей и банкетах от агентства «Города Мира» на Яндекс Картах и 2ГИС. Суперагент ЦИАН, высший уровень сервиса Авито."
+        path="/reviews"
+        jsonLd={reviewSchema}
+      />
       {/* Заголовок */}
       <div className="bg-[#141414] py-20">
         <div className="container-site text-center">
@@ -104,6 +140,48 @@ export default function Reviews() {
           <div className="mt-12">
             <GuestReviewsCarousel />
           </div>
+
+          {data && data.items.length > 0 ? (
+            <div className="mt-16">
+              <div className="flex flex-wrap items-center justify-center gap-4 text-center">
+                <h3 className="font-display text-2xl font-bold text-[#1f1f1f]">Отзывы из независимых источников</h3>
+                {data.aggregate ? (
+                  <span className="inline-flex items-center gap-1.5 bg-white px-3 py-1 text-sm font-semibold text-[#1f7567]">
+                    <Star size={16} className="fill-[#1f7567]" /> {data.aggregate.rating} из 5 ({data.aggregate.count})
+                  </span>
+                ) : null}
+              </div>
+              <div className="mt-8 grid gap-5 md:grid-cols-2">
+                {data.items.slice(0, 8).map((r) => (
+                  <article key={r.id} className="border border-[#e3e7e4] bg-white p-6">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-semibold text-[#1f1f1f]">{r.author}</span>
+                      {r.rating != null ? (
+                        <span className="flex items-center gap-1 text-sm text-[#1f7567]">
+                          <Star size={14} className="fill-[#1f7567]" /> {r.rating}/5
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-1 text-xs text-[#1f1f1f]/45">
+                      {r.publishedAt.toLocaleDateString("ru-RU")} · {r.source}
+                    </p>
+                    <p className="mt-3 text-sm leading-relaxed text-[#1f1f1f]/70">{r.text}</p>
+                    {r.sourceUrl ? (
+                      <a
+                        href={r.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-4 inline-flex items-center gap-1 text-xs text-[#1f7567] hover:underline"
+                      >
+                        Читать на картах <ExternalIcon size={12} />
+                      </a>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
 
           <div className="mx-auto mt-14 max-w-3xl bg-[#1f7567] p-8 text-center sm:p-10">
             <MessageCircleHeart
