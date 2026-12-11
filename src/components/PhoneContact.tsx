@@ -45,9 +45,11 @@ const MESSENGERS = [
 export function PhoneContact({
   variant = "header",
   className = "",
+  linkClassName = "",
 }: {
   variant?: "header" | "footer" | "mobile" | "card";
   className?: string;
+  linkClassName?: string;
 }) {
   const textColor =
     variant === "footer"
@@ -64,7 +66,7 @@ export function PhoneContact({
       onClick={() => reachGoal("phone_click", { placement: variant })}
       className={`whitespace-nowrap font-bold tracking-wide transition-colors ${textColor} ${
         variant === "header" || variant === "card" ? "text-[15px]" : "text-sm"
-      }`}
+      } ${linkClassName}`}
     >
       {CONTACTS.phoneDisplay}
     </a>

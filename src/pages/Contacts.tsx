@@ -36,7 +36,8 @@ export default function Contacts() {
                 content: (
                   <PhoneContact
                     variant="footer"
-                    className="text-lg font-semibold text-[#1f7567] [&_span]:!text-lg [&_button]:!text-[#1f7567] hover:[&_button]:!text-[#185f54]"
+                    className="items-center"
+                    linkClassName="!text-lg !font-semibold !tracking-normal !text-[#1f7567] hover:!text-[#185f54]"
                   />
                 ),
               },
