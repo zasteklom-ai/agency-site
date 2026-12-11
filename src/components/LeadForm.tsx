@@ -1,4 +1,4 @@
-import { useMemo, useState, type FocusEvent } from "react";
+import { useId, useMemo, useState, type FocusEvent } from "react";
 import { Link } from "react-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -6,6 +6,7 @@ import { z } from "zod";
 import { IMaskInput } from "react-imask";
 import { trpc } from "@/providers/trpc";
 import { reachGoal } from "@/lib/metrika";
+import { randomCaptchaPair, seededCaptchaPair } from "@/lib/captcha";
 
 // Форма — RHF + Zod v4, honeypot, маска телефона.
 // Даты приходят как yyyy-mm-dd из input[type=date]; в мутацию уходят как UTC-день
@@ -20,16 +21,6 @@ function toInputDate(d: Date): string {
 
 function fromInputDate(s: string): Date {
   return new Date(`${s}T00:00:00Z`);
-}
-
-// Генерация примера капчи вынесена из компонента: react-hooks/purity
-// разрешает нечистые вызовы в ленивом инициализаторе useState и в обработчиках,
-// но ломается на вспомогательных функциях внутри компонента.
-function randomCaptchaPair(): [number, number] {
-  return [
-    1 + Math.floor(Math.random() * 9),
-    1 + Math.floor(Math.random() * 9),
-  ];
 }
 
 interface LeadFormProps {
@@ -49,8 +40,10 @@ export function LeadForm({
 }: LeadFormProps) {
   // Простая математическая капча: два числа, сумма проверяется refine'ом.
   // Это не reCAPTCHA — лёгкий барьер для ботов вместе с honeypot и rate-limit.
-  const [captchaPair, setCaptchaPair] =
-    useState<[number, number]>(randomCaptchaPair);
+  const captchaSeed = useId();
+  const [captchaPair, setCaptchaPair] = useState<[number, number]>(() =>
+    seededCaptchaPair(captchaSeed),
+  );
   const [sent, setSent] = useState(false);
 
   const refreshCaptcha = () => setCaptchaPair(randomCaptchaPair());
