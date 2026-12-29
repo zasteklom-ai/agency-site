@@ -65,6 +65,7 @@ export function serveStaticFiles(app: App) {
     }
 
     const template = loadTemplate(indexPath);
+    c.header("Cache-Control", "no-cache");
     try {
       const resolved = await resolvePublicPage(pathname);
       if (resolved.kind === "redirect") {
