@@ -211,12 +211,17 @@ export default function Catalog() {
           <div className="relative min-w-[200px] flex-1">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#1f1f1f]/40" />
             <input
+              type="search"
+              enterKeyHint="search"
               value={searchDraft}
               onChange={(e) => setSearchDraft(e.target.value)}
               placeholder="Поиск по названию или адресу"
               className="w-full border border-[#d8dcd9] bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#1f7567]"
             />
           </div>
+          <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true">
+            Найти
+          </button>
           <select
             value={(params.get("sort") as CatalogSort) ?? "newest"}
             onChange={(e) => updateParams({ sort: e.target.value === "newest" ? null : e.target.value })}
