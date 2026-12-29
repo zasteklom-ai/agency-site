@@ -45,7 +45,10 @@ export default function Partners() {
               key={p.slug}
               className="group flex flex-col border border-[#e3e7e4] bg-white transition-all hover:border-[#1f7567] hover:shadow-lg"
             >
-              <div className="relative aspect-[16/9] overflow-hidden bg-[#e3e7e4]">
+              <Link
+                to={`/partners/${p.slug}`}
+                className="relative block aspect-[16/9] overflow-hidden bg-[#e3e7e4]"
+              >
                 <img
                   src={p.cardImage}
                   alt={p.cardAlt}
@@ -57,7 +60,7 @@ export default function Partners() {
                   <MapPin size={14} className="text-[#45c1af]" />
                   {p.location}
                 </div>
-              </div>
+              </Link>
 
               <div className="flex flex-1 flex-col p-7">
                 <h2 className="font-display text-2xl font-bold text-[#1f1f1f]">
