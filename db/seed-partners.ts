@@ -10,9 +10,20 @@ import { dranishniki } from "../src/data/partners/dranishniki";
 import { domVDibunakh } from "../src/data/partners/dom-v-dibunakh";
 import { altair } from "../src/data/partners/altair";
 import { murelya } from "../src/data/partners/murelya";
+import { pearl } from "../src/data/partners/pearl";
+import { nizkovicy } from "../src/data/partners/nizkovicy";
 import { splitPartnerInput, partnerInputSchema } from "@contracts/partners";
 
-const SEEDS = [uOzera, marinoHall, dranishniki, domVDibunakh, altair, murelya];
+const SEEDS = [
+  uOzera,
+  marinoHall,
+  dranishniki,
+  domVDibunakh,
+  altair,
+  murelya,
+  pearl,
+  nizkovicy,
+];
 
 async function main() {
   const db = getDb();
